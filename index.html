@@ -78,7 +78,9 @@ const ITEMS=[
   {cat:'jeux',t:'Le trésor du pirate',d:'Cours, saute, évite les boulets',href:'jeux/pirate.html',ic:'pirate',isNew:1},
   {cat:'histoires',t:'Bila et la graine de lumière',d:'5 chapitres, à toi de choisir',href:'histoires/graine-de-lumiere.html',ic:'book1'},
   {cat:'histoires',t:'Bila et le Royaume des Pétales',d:'5 chapitres et des pouvoirs magiques',href:'histoires/royaume-des-petales.html',ic:'book2'},
-  {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3'}
+  {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3'},
+  {cat:'histoires',t:'Bila et les lutins farceurs',d:'Les farces de la nuit, la marmite cachée',href:'histoires/lutins-farceurs.html',ic:'book4',isNew:1},
+  {cat:'histoires',t:'Bila et les lutins farceurs (doudous)',d:'Pirouette et Fripouille, les lutins doudous',href:'histoires/lutins-farceurs-doudous.html',ic:'book5',isNew:1}
 ];
 
 const PAL={R:'#e4202f',S:'#f6c49a',K:'#141414',B:'#8b5a2b',W:'#f5f5f5',G:'#8a8a99',g:'#4a4a5a',Y:'#ffd23f',P:'#ff7eb6',D:'#4cc35a',d:'#c5f0a4',b:'#3fa9f5',o:'#ff8c1a',v:'#b98cff',V:'#6b3fc4',p:'#e6dcc8',t:'#1fa463',c:'#ff7a59'};
@@ -88,7 +90,7 @@ pirate:["................",".....RRRRR......","....RRRRRRRR....","....SSSSSS.RR.
 chap:["......RRRR......",".....RRRRRR.....","....RRSSSSRR....","....RSKSSKSR....","....RSSSSSSR....","....RRSPPSRR....","...RRRRSSRRRR...","..RRRRRRRRRRRR..","..RRRRRRRRRRBB..","..SRRRRRRRRBBBB.","...RRRRRRRRBYBB.","...RRRRRRRRR....","...RRRRRRRRR....","....RRRRRRR.....",".....KK..KK.....",".....KK..KK....."],
 dino:["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
 palette:["................","....pppppppp....","..pppppppppppp..",".ppRRpppppbbpp..",".ppRRpppppbbppp.","pppppppppppppppp","ppYYppppppppDDpp","ppYYppp..pppDDpp","pppppp....pppppp","pppppp....ppppp.","pppppppp..ppvvp.",".ppppppppppvvpp.","..pppppppppppp..","....pppppppp....","................","................"],
-book1:BOOK('t','g'),book2:BOOK('P','V'),book3:BOOK('o','B'),
+book1:BOOK('t','g'),book2:BOOK('P','V'),book3:BOOK('o','B'),book4:BOOK('R','K'),book5:BOOK('b','B'),
 house:[".......RR.......","......RRRR......",".....RRRRRR.....","....RRRRRRRR....","...RRRRRRRRRR...","..RRRRRRRRRRRR..",".RRRRRRRRRRRRRR.","..pppppppppppp..","..pYYppppppYYp..","..pYYppppppYYp..","..pppppBBppppp..","..pppppBBppppp..","..pppppBYppppp..","..pppppBBppppp..","..pppppBBppppp..","................"]
 };
 function draw(cv,name){const c=cv.getContext('2d'),m=SPR[name];for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){const k=m[j][i];if(k!=='.'&&PAL[k]){c.fillStyle=PAL[k];c.fillRect(i,j,1,1)}}}

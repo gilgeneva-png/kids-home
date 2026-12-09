@@ -74,15 +74,17 @@ const CATS=[
 const ITEMS=[
   {cat:'coloriage',t:'Atelier coloriage',d:'15 dessins, 24 couleurs, crayon et lecture',href:'coloriage/atelier.html',ic:'palette'},
   {cat:'jeux',t:'Chaperon contre Loup',d:'Course au dé jusqu’à chez mère-grand',href:'jeux/chaperon.html',ic:'chap'},
-  {cat:'jeux',t:'Dino Glouton',d:'Mange tout, évite les ptéros',href:'jeux/dino.html',ic:'dino',isNew:1},
+  {cat:'jeux',t:'Dino Glouton',d:'Mange tout, évite les ptéros',href:'jeux/dino.html',ic:'dino'},
+  {cat:'jeux',t:'Le trésor du pirate',d:'Cours, saute, évite les boulets',href:'jeux/pirate.html',ic:'pirate',isNew:1},
   {cat:'histoires',t:'Bila et la graine de lumière',d:'5 chapitres, à toi de choisir',href:'histoires/graine-de-lumiere.html',ic:'book1'},
   {cat:'histoires',t:'Bila et le Royaume des Pétales',d:'5 chapitres et des pouvoirs magiques',href:'histoires/royaume-des-petales.html',ic:'book2'},
-  {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3',isNew:1}
+  {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3'}
 ];
 
 const PAL={R:'#e4202f',S:'#f6c49a',K:'#141414',B:'#8b5a2b',W:'#f5f5f5',G:'#8a8a99',g:'#4a4a5a',Y:'#ffd23f',P:'#ff7eb6',D:'#4cc35a',d:'#c5f0a4',b:'#3fa9f5',o:'#ff8c1a',v:'#b98cff',V:'#6b3fc4',p:'#e6dcc8',t:'#1fa463',c:'#ff7a59'};
 const BOOK=(a,A)=>["................","................","..AAAAAAAAAAAA..","..AaaaaaaaaaaA..","..AaaaYYaaaaaA..","..AaaYYYYaaaaA..","..AaaaYYaaaaaA..","..AaaaaaaaaaaA..","..AaWWWWWWWaaA..","..AaaaaaaaaaaA..","..AaWWWWWaaaaA..","..AaaaaaaaaaaA..","..AAAAAAAAAAAA..","..ppppppppppppp.","...............",".............."].map(r=>r.replace(/a/g,a).replace(/A/g,A));
 const SPR={
+pirate:["................",".....RRRRR......","....RRRRRRRR....","....SSSSSS.RR...","....SSSKSS......","....SSSSSS......",".....SSSS.......","....WbWbWb......","...SWbWbWbS.....","...SWbWbWbS.....","....BBYBBB......","....bbbbbb......","....bb..bb......","....bb..bb......","...BBB..BBB.....","................"],
 chap:["......RRRR......",".....RRRRRR.....","....RRSSSSRR....","....RSKSSKSR....","....RSSSSSSR....","....RRSPPSRR....","...RRRRSSRRRR...","..RRRRRRRRRRRR..","..RRRRRRRRRRBB..","..SRRRRRRRRBBBB.","...RRRRRRRRBYBB.","...RRRRRRRRR....","...RRRRRRRRR....","....RRRRRRR.....",".....KK..KK.....",".....KK..KK....."],
 dino:["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
 palette:["................","....pppppppp....","..pppppppppppp..",".ppRRpppppbbpp..",".ppRRpppppbbppp.","pppppppppppppppp","ppYYppppppppDDpp","ppYYppp..pppDDpp","pppppp....pppppp","pppppp....ppppp.","pppppppp..ppvvp.",".ppppppppppvvpp.","..pppppppppppp..","....pppppppp....","................","................"],

@@ -5,10 +5,14 @@ Adresse : https://gilgeneva-png.github.io/kids-home/
 
 ## Ajouter quelque chose
 
-1. Mettre le fichier HTML autonome dans le bon dossier : `coloriage/`, `jeux/` ou `histoires/`.
+1. Mettre le fichier HTML autonome dans le bon dossier : `coloriage/`, `jeux/`, `histoires/` ou `educatif/`.
 2. Ajouter une ligne dans le tableau `ITEMS` de `index.html` (cat, t, d, href, ic). `isNew:1` affiche le badge NOUVEAU ; l'enlever sur l'ancien « nouveau ».
 3. Ajouter un retour à l'accueil (`../index.html`) dans la page.
 4. Une nouvelle catégorie = une entrée dans `CATS` + un bouton dans `<nav>`.
+
+## Notes
+
+- Section Éducatif : style calme « cahier » (papier ligné, Andika), pas d'arcade. Prochaine idée gardée : la monnaie suisse (payer, rendre la monnaie).
 
 ## Règles
 

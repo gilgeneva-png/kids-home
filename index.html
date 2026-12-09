@@ -13,7 +13,7 @@
    PICTURE: grosses tuiles avec un petit sprite en pixel art
    COLOUR and TYPE: bleu nuit, corail (coloriage), vert (jeux), violet (histoires); Press Start 2P + Nunito
    LAYOUT: titre, trois boutons de catégorie, puis les trois étagères */
-:root{color-scheme:dark;--bg:#151c33;--panel:#1f2a44;--ink:#f5f1ea;--yel:#ffd23f;--col:#ff7a59;--jeu:#7bd23c;--his:#b98cff}
+:root{color-scheme:dark;--bg:#151c33;--panel:#1f2a44;--ink:#f5f1ea;--yel:#ffd23f;--col:#ff7a59;--jeu:#7bd23c;--his:#b98cff;--edu:#5ab0ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:800 17px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
@@ -30,7 +30,8 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .head{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
 .head canvas{width:64px;height:64px;flex:none}
 .head h1{margin:0;font:400 clamp(18px,5.4vw,28px)/1.35 'Press Start 2P',monospace;color:var(--yel);text-shadow:3px 3px 0 #000}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:26px}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:26px}
+@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nav a{text-decoration:none;text-align:center;padding:14px 6px;border:4px solid #000;box-shadow:4px 4px 0 #000;color:#111;font:400 clamp(9px,2.6vw,12px)/1.4 'Press Start 2P',monospace}
 .nav a:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
 </style>
@@ -42,6 +43,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
   <a href="#coloriage" style="background:var(--col)">COLORIAGE</a>
   <a href="#jeux" style="background:var(--jeu)">JEUX</a>
   <a href="#histoires" style="background:var(--his)">HISTOIRES</a>
+  <a href="#educatif" style="background:var(--edu)">ÉDUCATIF</a>
 </nav>
 
 <style>
@@ -69,7 +71,8 @@ footer{text-align:center;font:400 8px/1.8 'Press Start 2P',monospace;opacity:.45
 const CATS=[
   {id:'coloriage',name:'COLORIAGE',c:'var(--col)'},
   {id:'jeux',name:'JEUX',c:'var(--jeu)'},
-  {id:'histoires',name:'HISTOIRES',c:'var(--his)'}
+  {id:'histoires',name:'HISTOIRES',c:'var(--his)'},
+  {id:'educatif',name:'ÉDUCATIF',c:'var(--edu)'}
 ];
 const ITEMS=[
   {cat:'coloriage',t:'Atelier coloriage',d:'15 dessins, 24 couleurs, crayon et lecture',href:'coloriage/atelier.html',ic:'palette'},
@@ -79,7 +82,8 @@ const ITEMS=[
   {cat:'histoires',t:'Bila et la graine de lumière',d:'5 chapitres, à toi de choisir',href:'histoires/graine-de-lumiere.html',ic:'book1'},
   {cat:'histoires',t:'Bila et le Royaume des Pétales',d:'5 chapitres et des pouvoirs magiques',href:'histoires/royaume-des-petales.html',ic:'book2'},
   {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3'},
-  {cat:'histoires',t:'Bila et les lutins farceurs',d:'3 chapitres : farces, marmite et le troll Moussu',href:'histoires/lutins-farceurs.html',ic:'book4',isNew:1}
+  {cat:'histoires',t:'Bila et les lutins farceurs',d:'3 chapitres : farces, marmite et le troll Moussu',href:'histoires/lutins-farceurs.html',ic:'book4',isNew:1},
+  {cat:'educatif',t:'Les ballons à calcul',d:'Additions et soustractions jusqu’à 20',href:'educatif/calcul.html',ic:'balloon',isNew:1}
 ];
 
 const PAL={R:'#e4202f',S:'#f6c49a',K:'#141414',B:'#8b5a2b',W:'#f5f5f5',G:'#8a8a99',g:'#4a4a5a',Y:'#ffd23f',P:'#ff7eb6',D:'#4cc35a',d:'#c5f0a4',b:'#3fa9f5',o:'#ff8c1a',v:'#b98cff',V:'#6b3fc4',p:'#e6dcc8',t:'#1fa463',c:'#ff7a59'};
@@ -90,6 +94,7 @@ chap:["......RRRR......",".....RRRRRR.....","....RRSSSSRR....","....RSKSSKSR....
 dino:["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
 palette:["................","....pppppppp....","..pppppppppppp..",".ppRRpppppbbpp..",".ppRRpppppbbppp.","pppppppppppppppp","ppYYppppppppDDpp","ppYYppp..pppDDpp","pppppp....pppppp","pppppp....ppppp.","pppppppp..ppvvp.",".ppppppppppvvpp.","..pppppppppppp..","....pppppppp....","................","................"],
 book1:BOOK('t','g'),book2:BOOK('P','V'),book3:BOOK('o','B'),book4:BOOK('R','K'),
+balloon:["................",".....bbbbbb.....","....bbbbbbbb....","...bbWbbbbbbb...","...bWbbbbbbbb...","...bbbbYYbbbb...","...bbbYYYYbbb...","...bbbbYYbbbb...","....bbbbbbbb....",".....bbbbbb.....","......bbbb......",".......bb.......",".......K........","........K.......",".......K........","........K......."],
 house:[".......RR.......","......RRRR......",".....RRRRRR.....","....RRRRRRRR....","...RRRRRRRRRR...","..RRRRRRRRRRRR..",".RRRRRRRRRRRRRR.","..pppppppppppp..","..pYYppppppYYp..","..pYYppppppYYp..","..pppppBBppppp..","..pppppBBppppp..","..pppppBYppppp..","..pppppBBppppp..","..pppppBBppppp..","................"]
 };
 function draw(cv,name){const c=cv.getContext('2d'),m=SPR[name];for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){const k=m[j][i];if(k!=='.'&&PAL[k]){c.fillStyle=PAL[k];c.fillRect(i,j,1,1)}}}

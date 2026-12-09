@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le coin des enfants</title>
+<meta name="description" content="Coloriages, jeux et histoires faits maison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: maison de jeux du soir, chaleureuse, un peu arcade
+   IDEA: une étagère de cartouches et de livres, rangée par catégorie
+   PICTURE: grosses tuiles avec un petit sprite en pixel art
+   COLOUR and TYPE: bleu nuit, corail (coloriage), vert (jeux), violet (histoires); Press Start 2P + Nunito
+   LAYOUT: titre, trois boutons de catégorie, puis les trois étagères */
+:root{color-scheme:dark;--bg:#151c33;--panel:#1f2a44;--ink:#f5f1ea;--yel:#ffd23f;--col:#ff7a59;--jeu:#7bd23c;--his:#b98cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:800 17px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.head{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+.head canvas{width:64px;height:64px;flex:none}
+.head h1{margin:0;font:400 clamp(18px,5.4vw,28px)/1.35 'Press Start 2P',monospace;color:var(--yel);text-shadow:3px 3px 0 #000}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:26px}
+.nav a{text-decoration:none;text-align:center;padding:14px 6px;border:4px solid #000;box-shadow:4px 4px 0 #000;color:#111;font:400 clamp(9px,2.6vw,12px)/1.4 'Press Start 2P',monospace}
+.nav a:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+</style>
+<header class="head">
+  <canvas class="px" width="16" height="16" id="logo"></canvas>
+  <h1>LE COIN<br>DES ENFANTS</h1>
+</header>
+<nav class="nav">
+  <a href="#coloriage" style="background:var(--col)">COLORIAGE</a>
+  <a href="#jeux" style="background:var(--jeu)">JEUX</a>
+  <a href="#histoires" style="background:var(--his)">HISTOIRES</a>
+</nav>
+
+<style>
+.shelf{margin:0 0 30px;scroll-margin-top:16px}
+.shelf h2{margin:0 0 12px;font:400 16px/1.3 'Press Start 2P',monospace;display:flex;align-items:center;gap:10px}
+.shelf h2::before{content:"";width:14px;height:14px;background:var(--c);box-shadow:2px 2px 0 #000}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.tile{display:flex;gap:14px;align-items:center;text-decoration:none;background:var(--panel);border:3px solid #000;border-top:6px solid var(--c);box-shadow:4px 4px 0 #000;padding:12px;min-height:96px}
+.tile:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.tile:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.tile canvas{width:64px;height:64px;flex:none;background:#0d1226;border:2px solid #000}
+.tile b{display:block;font-size:18px;line-height:1.2}
+.tile span{display:block;font-size:14px;opacity:.75;font-weight:700;margin-top:3px}
+.new{display:inline-block;font:400 8px/1 'Press Start 2P',monospace;background:var(--yel);color:#000;padding:4px 5px;margin-left:6px;vertical-align:3px}
+.empty{opacity:.6;font-size:14px}
+footer{text-align:center;font:400 8px/1.8 'Press Start 2P',monospace;opacity:.45;margin-top:10px}
+</style>
+<main id="shelves"></main>
+<footer>FAIT MAISON</footer>
+
+</div>
+<script>
+{
+// Pour ajouter quelque chose : une ligne dans ITEMS (cat, titre, phrase, lien, icône), et le fichier dans le bon dossier.
+const CATS=[
+  {id:'coloriage',name:'COLORIAGE',c:'var(--col)'},
+  {id:'jeux',name:'JEUX',c:'var(--jeu)'},
+  {id:'histoires',name:'HISTOIRES',c:'var(--his)'}
+];
+const ITEMS=[
+  {cat:'coloriage',t:'Atelier coloriage',d:'15 dessins, 24 couleurs, crayon et lecture',href:'coloriage/atelier.html',ic:'palette'},
+  {cat:'jeux',t:'Chaperon contre Loup',d:'Course au dé jusqu’à chez mère-grand',href:'jeux/chaperon.html',ic:'chap'},
+  {cat:'jeux',t:'Dino Glouton',d:'Mange tout, évite les ptéros',href:'jeux/dino.html',ic:'dino',isNew:1},
+  {cat:'histoires',t:'Bila et la graine de lumière',d:'5 chapitres, à toi de choisir',href:'histoires/graine-de-lumiere.html',ic:'book1'},
+  {cat:'histoires',t:'Bila et le Royaume des Pétales',d:'5 chapitres et des pouvoirs magiques',href:'histoires/royaume-des-petales.html',ic:'book2'},
+  {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3',isNew:1}
+];
+
+const PAL={R:'#e4202f',S:'#f6c49a',K:'#141414',B:'#8b5a2b',W:'#f5f5f5',G:'#8a8a99',g:'#4a4a5a',Y:'#ffd23f',P:'#ff7eb6',D:'#4cc35a',d:'#c5f0a4',b:'#3fa9f5',o:'#ff8c1a',v:'#b98cff',V:'#6b3fc4',p:'#e6dcc8',t:'#1fa463',c:'#ff7a59'};
+const BOOK=(a,A)=>["................","................","..AAAAAAAAAAAA..","..AaaaaaaaaaaA..","..AaaaYYaaaaaA..","..AaaYYYYaaaaA..","..AaaaYYaaaaaA..","..AaaaaaaaaaaA..","..AaWWWWWWWaaA..","..AaaaaaaaaaaA..","..AaWWWWWaaaaA..","..AaaaaaaaaaaA..","..AAAAAAAAAAAA..","..ppppppppppppp.","...............",".............."].map(r=>r.replace(/a/g,a).replace(/A/g,A));
+const SPR={
+chap:["......RRRR......",".....RRRRRR.....","....RRSSSSRR....","....RSKSSKSR....","....RSSSSSSR....","....RRSPPSRR....","...RRRRSSRRRR...","..RRRRRRRRRRRR..","..RRRRRRRRRRBB..","..SRRRRRRRRBBBB.","...RRRRRRRRBYBB.","...RRRRRRRRR....","...RRRRRRRRR....","....RRRRRRR.....",".....KK..KK.....",".....KK..KK....."],
+dino:["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
+palette:["................","....pppppppp....","..pppppppppppp..",".ppRRpppppbbpp..",".ppRRpppppbbppp.","pppppppppppppppp","ppYYppppppppDDpp","ppYYppp..pppDDpp","pppppp....pppppp","pppppp....ppppp.","pppppppp..ppvvp.",".ppppppppppvvpp.","..pppppppppppp..","....pppppppp....","................","................"],
+book1:BOOK('t','g'),book2:BOOK('P','V'),book3:BOOK('o','B'),
+house:[".......RR.......","......RRRR......",".....RRRRRR.....","....RRRRRRRR....","...RRRRRRRRRR...","..RRRRRRRRRRRR..",".RRRRRRRRRRRRRR.","..pppppppppppp..","..pYYppppppYYp..","..pYYppppppYYp..","..pppppBBppppp..","..pppppBBppppp..","..pppppBYppppp..","..pppppBBppppp..","..pppppBBppppp..","................"]
+};
+function draw(cv,name){const c=cv.getContext('2d'),m=SPR[name];for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){const k=m[j][i];if(k!=='.'&&PAL[k]){c.fillStyle=PAL[k];c.fillRect(i,j,1,1)}}}
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+document.getElementById('shelves').innerHTML=CATS.map(cat=>{
+  const its=ITEMS.filter(i=>i.cat===cat.id);
+  return `<section class="shelf" id="${cat.id}" style="--c:${cat.c}"><h2>${cat.name}</h2>
+  ${its.length?`<div class="tiles">${its.map(i=>`<a class="tile" href="${esc(i.href)}"><canvas class="px" width="16" height="16" data-ic="${esc(i.ic)}"></canvas><div><b>${esc(i.t)}${i.isNew?'<i class="new">NOUVEAU</i>':''}</b><span>${esc(i.d)}</span></div></a>`).join('')}</div>`:'<p class="empty">Bientôt…</p>'}</section>`;
+}).join('');
+document.querySelectorAll('canvas[data-ic]').forEach(c=>SPR[c.dataset.ic]&&draw(c,c.dataset.ic));
+draw(document.getElementById('logo'),'house');
+}
+</script>
+</body>
+</html>

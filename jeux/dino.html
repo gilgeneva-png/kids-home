@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dino Glouton</title>
+<meta name="claude:search" content="Jeu de labyrinthe en style arcade des années 90 pour enfants : un petit dinosaure vert mange des feuilles et des baies en évitant trois ptérodactyles. Les gros œufs le rendent plus fort et lui permettent de chasser les ptéros. Pixel art, sons 8-bit, croix directionnelle tactile et glissement du doigt, niveaux et meilleur score. Jeu de type mange-pastilles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE: borne d'arcade 90s, jungle préhistorique la nuit
+   IDEA: un écran CRT de borne avec un labyrinthe de jungle
+   PICTURE: le labyrinthe plein écran, le dino au centre de l'action
+   COLOUR and TYPE: nuit bleu-noir, murs vert jungle, dino vert vif, jaune néon, Press Start 2P
+   LAYOUT: score en haut, labyrinthe, croix de direction */
+:root{color-scheme:dark;--bg:#0b0b1a;--panel:#171734;--yel:#ffd23f;--ink:#f5f5f5;--grn:#7bd23c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.6 'Press Start 2P',monospace;overflow-x:clip;user-select:none;-webkit-user-select:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:20}
+.app{max-width:480px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px 16px;display:flex;flex-direction:column;gap:10px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.hud{display:flex;justify-content:space-between;align-items:center;font-size:10px;gap:8px}
+.hud b{display:block;font-weight:400;color:var(--yel);font-size:9px}
+.lives{display:flex;gap:4px}
+.lives canvas{width:22px;height:22px}
+.snd{background:none;font-size:8px;opacity:.7;padding:4px}
+</style>
+<div class="hud">
+  <div><b>SCORE</b><span id="score">0</span></div>
+  <div><b>RECORD</b><span id="best">0</span></div>
+  <div><b>NIVEAU</b><span id="lvl">1</span></div>
+  <div><b>VIES</b><div class="lives" id="lives"></div></div>
+  <button class="snd" id="snd" aria-label="Couper le son">SON<br>OUI</button>
+</div>
+
+<style>
+.board{position:relative;border:4px solid #2c2c5a;background:#000;box-shadow:0 0 0 2px #000,0 0 24px rgba(123,210,60,.15);touch-action:none;width:100%;max-width:56vh;margin:0 auto}
+.board canvas{display:block;width:100%;aspect-ratio:304/336}
+.banner{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--yel);font-size:16px;text-shadow:3px 3px 0 #000;pointer-events:none}
+</style>
+<div class="board" id="board"><canvas id="cv" class="px" width="304" height="336"></canvas><div class="banner" id="banner"></div></div>
+
+<style>
+.pad{display:grid;grid-template:repeat(3,64px)/repeat(3,64px);gap:6px;justify-content:center}
+.pad button{background:var(--panel);border:4px solid #000;box-shadow:3px 3px 0 #000;display:grid;place-items:center}
+.pad button:active,.pad button.on{background:var(--grn);color:#000;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.pad svg{width:28px;height:28px}
+#u{grid-area:1/2}#l{grid-area:2/1}#r{grid-area:2/3}#d{grid-area:3/2}
+.tip{text-align:center;font-size:8px;opacity:.6}
+</style>
+<div class="pad">
+  <button id="u" data-d="0,-1" aria-label="Haut"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M5 1 9 8H1z"/></svg></button>
+  <button id="l" data-d="-1,0" aria-label="Gauche"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M1 5 8 1v8z"/></svg></button>
+  <button id="r" data-d="1,0" aria-label="Droite"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M9 5 2 1v8z"/></svg></button>
+  <button id="d" data-d="0,1" aria-label="Bas"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M5 9 9 2H1z"/></svg></button>
+</div>
+<div class="tip">CROIX OU GLISSE LE DOIGT SUR LE JEU</div>
+<style>.kh{display:block;text-align:center;margin:6px auto 0;padding:10px 16px;color:inherit;opacity:.75;text-decoration:none;font-size:11px}</style><a class="kh" href="../index.html">&#8592; ACCUEIL</a>
+
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(11,11,26,.95);display:grid;place-items:center;z-index:10;padding:20px;text-align:center}
+.ov[hidden]{display:none}
+.ov h1{font-size:clamp(22px,7vw,32px);line-height:1.3;margin:0 0 10px;color:var(--grn);text-shadow:3px 3px 0 #000}
+.ov .sub{color:var(--yel);font-size:10px;margin:0 0 16px;line-height:1.8}
+.ov .duo{display:flex;justify-content:center;align-items:center;gap:18px;margin:8px 0 18px}
+.ov .duo canvas{width:80px;height:80px}
+.ov .rules{display:grid;gap:8px;font-size:9px;text-align:left;margin:0 auto 22px;max-width:300px}
+.ov .rules div{display:flex;align-items:center;gap:10px}
+.ov .rules canvas{width:28px;height:28px;flex:none}
+.ov button.big{width:240px;padding:16px;background:var(--yel);color:#000;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:12px}
+.ov button.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.blink{animation:blink 1s steps(1) infinite}
+</style>
+<div class="ov" id="title">
+  <div>
+    <h1>DINO<br>GLOUTON</h1>
+    <div class="duo"><canvas class="px" width="16" height="16" id="tDino"></canvas><canvas class="px" width="16" height="16" id="tPtero"></canvas></div>
+    <div class="rules">
+      <div><canvas class="px" width="16" height="16" id="rFood"></canvas>MANGE TOUTES LES FEUILLES ET LES BAIES</div>
+      <div><canvas class="px" width="16" height="16" id="rPtero"></canvas>ÉVITE LES PTÉROS</div>
+      <div><canvas class="px" width="16" height="16" id="rEgg"></canvas>LE GROS ŒUF : TU PEUX CROQUER LES PTÉROS !</div>
+    </div>
+    <button class="big" id="play">JOUER</button>
+    <p class="sub blink" style="margin-top:18px">APPUIE SUR JOUER</p>
+    <a class="kh" href="../index.html" style="color:#ffd23f">&#8592; ACCUEIL</a>
+  </div>
+</div>
+<div class="ov" id="over" hidden>
+  <div>
+    <h1 id="oT">PARTIE FINIE</h1>
+    <p class="sub" id="oS"></p>
+    <button class="big" id="again">REJOUER</button>
+    <a class="kh" href="../index.html" style="color:#ffd23f">&#8592; ACCUEIL</a>
+  </div>
+</div>
+
+<script>
+{
+const MAP=[
+"###################",
+"#........#........#",
+"#o##.###.#.###.##o#",
+"#.................#",
+"#.##.#.#####.#.##.#",
+"#....#...#...#....#",
+"####.###.#.###.####",
+"####.#.......#.####",
+"####.#.##-##.#.####",
+"    ...#GGG#...    ",
+"####.#.#####.#.####",
+"####.#.......#.####",
+"####.#.#####.#.####",
+"#........#........#",
+"#.##.###.#.###.##.#",
+"#o.#.....P.....#.o#",
+"##.#.#.#####.#.#.##",
+"#....#...#...#....#",
+"#.######.#.######.#",
+"#.................#",
+"###################"];
+const W=19,H=21,T=16;
+
+const PAL={D:'#4cc35a',d:'#c5f0a4',K:'#141414',W:'#f5f5f5',Y:'#ffd23f',R:'#e4202f',F:'#1f8a3a',f:'#7bd23c',E:'#f1e6c8',s:'#c39b6a'};
+const DINO=[
+["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDDDDD","........DDDDDDD.","..D.....DDDD....",".DD....DDDDD....","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
+["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"]];
+const PTERO=[
+["................","c..............c","cc............cc","ccc....cc....ccc",".ccc..cccc..ccc.","..cccccWWccccc..","...cccKccKccc...","....cccYYccc....",".....ccYYcc.....","......cccc......",".......cc.......","......c..c......","................","................","................","................"],
+["................","................","................",".......cc.......","......cccc......","ccccccWWWWcccccc",".ccccKccccKcccc.","..cccccYYccccc..","...ccccYYcccc...","....cc.cc.cc....",".......cc.......","......c..c......","................","................","................","................"]];
+const EGG=["......EE......",".....EEEE.....","....EEsEEE....","...EEEEEEEE...","...EEEEEsEE...","..EEsEEEEEEE..","..EEEEEEEEEE..","..EEEEEsEEEE..","...EEEEEEEE...","....EEEEEE....","................"];
+const LEAF=["..ff..",".fFff.","fFfff.","fFff..",".F....","F....."];
+const BERRY=["...F..","..F...",".RR.RR","RRRRRR","RRRRRR",".RR.RR"];
+function spr(ctx,m,x,y,s,col,flip){
+  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){let c=m[j][i];if(c==='.')continue;
+    const fill=c==='c'?col:PAL[c];ctx.fillStyle=fill;const ii=flip?m[j].length-1-i:i;ctx.fillRect(x+ii*s,y+j*s,s,s)}
+}
+function mini(cv,m,col){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);spr(c,m,(cv.width-m[0].length)/2|0,(cv.height-m.length)/2|0,1,col)}
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const DIRS=[[1,0],[-1,0],[0,-1],[0,1]];
+const COLS=['#e4202f','#b05be0','#ff8c1a'];
+let grid,food,player,enemies,score=0,lives=3,level=1,fright=0,state='title',pauseT=0,combo=0,tick=0,sound=true;
+let best=0;try{best=+localStorage.getItem('dino-best')||0}catch(e){}
+
+const tile=(x,y)=>{x=(x+W)%W;return (MAP[y]||'')[x]||'#'};
+const open=(x,y,enemy)=>{const t=tile(x,y);return t!=='#'&&(enemy||(t!=='-'&&t!=='G'))};
+
+function newLevel(){
+  food=new Map();
+  MAP.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='.')food.set(x+','+y,(x*3+y)%4===0?'b':'l');if(c==='o')food.set(x+','+y,'o')}));
+  resetPos();
+}
+function resetPos(){
+  player={cx:9,cy:15,dir:[0,0],next:[0,0],t:0,flip:false};
+  enemies=COLS.map((c,i)=>({cx:8+i,cy:9,dir:[0,0],t:0,col:c,home:2.5+i*3,eaten:false}));
+  fright=0;
+}
+const speedP=()=>5.6;
+const speedE=()=>Math.min(2.9+level*.4,5.2);
+
+function movePlayer(dt){
+  const p=player;
+  if((p.next[0]||p.next[1])&&p.next[0]===-p.dir[0]&&p.next[1]===-p.dir[1]&&p.t>0){
+    p.cx=(p.cx+p.dir[0]+W)%W;p.cy+=p.dir[1];p.t=1-p.t;p.dir=p.next;
+  }
+  if(p.t===0){
+    if((p.next[0]||p.next[1])&&open(p.cx+p.next[0],p.cy+p.next[1]))p.dir=p.next;
+    if(!(p.dir[0]||p.dir[1])||!open(p.cx+p.dir[0],p.cy+p.dir[1]))return;
+  }
+  if(p.dir[0])p.flip=p.dir[0]<0;
+  p.t+=speedP()*dt;
+  while(p.t>=1){
+    p.cx=(p.cx+p.dir[0]+W)%W;p.cy+=p.dir[1];p.t-=1;eat();
+    if((p.next[0]||p.next[1])&&open(p.cx+p.next[0],p.cy+p.next[1]))p.dir=p.next;
+    if(!open(p.cx+p.dir[0],p.cy+p.dir[1])){p.t=0;break}
+  }
+}
+function eat(){
+  const k=player.cx+','+player.cy,f=food.get(k);if(!f)return;
+  food.delete(k);
+  if(f==='o'){score+=50;fright=Math.max(4,8-level);combo=0;SFX.power()}else{score+=10;SFX.chomp()}
+  hud();
+  if(!food.size){state='level';pauseT=2.2;banner('BRAVO !');SFX.level()}
+}
+function chooseDir(e){
+  const opts=DIRS.filter(d=>!(d[0]===-e.dir[0]&&d[1]===-e.dir[1])&&open(e.cx+d[0],e.cy+d[1],true)&&tile(e.cx+d[0],e.cy+d[1])!=='-'&&tile(e.cx+d[0],e.cy+d[1])!=='G');
+  const list=opts.length?opts:DIRS.filter(d=>open(e.cx+d[0],e.cy+d[1],true)&&tile(e.cx+d[0],e.cy+d[1])!=='G');
+  if(!list.length)return [0,0];
+  const dist=d=>{const x=e.cx+d[0],y=e.cy+d[1];return Math.hypot(x-player.cx,y-player.cy)};
+  if(fright>0)return list.sort((a,b)=>dist(b)-dist(a))[Math.random()<.7?0:Math.floor(Math.random()*list.length)];
+  return Math.random()<.4+level*.07?list.sort((a,b)=>dist(a)-dist(b))[0]:list[Math.floor(Math.random()*list.length)];
+}
+function moveEnemy(e,dt){
+  if(e.home>0){e.home-=dt;if(e.home<=0){e.cx=9;e.cy=7;e.t=0;e.dir=[Math.random()<.5?-1:1,0];e.eaten=false}return}
+  e.t+=(fright>0?speedE()*.6:speedE())*dt;
+  if(e.dir[0]===0&&e.dir[1]===0){e.dir=chooseDir(e);e.t=0;return}
+  while(e.t>=1){e.cx=(e.cx+e.dir[0]+W)%W;e.cy+=e.dir[1];e.t-=1;e.dir=chooseDir(e)}
+}
+const posOf=e=>[e.cx+e.dir[0]*e.t,e.cy+e.dir[1]*e.t];
+function collide(){
+  const [px,py]=posOf(player);
+  for(const e of enemies){
+    if(e.home>0)continue;const [ex,ey]=posOf(e);
+    if(Math.abs(px-ex)<.7&&Math.abs(py-ey)<.7){
+      if(fright>0){combo++;const pts=100*2**Math.min(combo,3);score+=pts;e.cx=8+enemies.indexOf(e);e.cy=9;e.t=0;e.dir=[0,0];e.home=3;SFX.crunch();hud()}
+      else{die();return}
+    }
+  }
+}
+function die(){
+  lives--;hud();SFX.die();
+  if(lives<=0){state='over';pauseT=1.4;return}
+  state='dead';pauseT=1.8;banner('AÏE !');
+}
+
+function draw(){
+  ctx.fillStyle='#0b0b1a';ctx.fillRect(0,0,304,336);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=MAP[y][x];
+    if(c==='#'){
+      ctx.fillStyle='#1f5a2e';ctx.fillRect(x*T,y*T,T,T);
+      ctx.fillStyle='#7bd23c';
+      if(tile(x,y-1)!=='#'&&y>0)ctx.fillRect(x*T,y*T,T,2);
+      if(tile(x,y+1)!=='#'&&y<H-1)ctx.fillRect(x*T,y*T+T-2,T,2);
+      if(x>0&&tile(x-1,y)!=='#')ctx.fillRect(x*T,y*T,2,T);
+      if(x<W-1&&tile(x+1,y)!=='#')ctx.fillRect(x*T+T-2,y*T,2,T);
+    }else if(c==='-'){ctx.fillStyle='#ff7eb6';ctx.fillRect(x*T,y*T+7,T,3)}
+  }
+  food.forEach((f,k)=>{const [x,y]=k.split(',').map(Number);
+    if(f==='o'){if((tick>>4)%2)spr(ctx,EGG,x*T+1,y*T+2,1)}
+    else spr(ctx,f==='b'?BERRY:LEAF,x*T+5,y*T+5,1)});
+  enemies.forEach(e=>{
+    const [x,y]=posOf(e);const fr=fright>0;
+    const col=fr?(fright<1.6&&(tick>>3)%2?'#f5f5f5':'#3f5bd8'):e.col;
+    spr(ctx,PTERO[(tick>>3)%2],Math.round(x*T),Math.round(y*T)+((tick>>4)%2),1,col);
+  });
+  if(state!=='dead'||(tick>>3)%2){
+    const [x,y]=posOf(player);const moving=player.dir[0]||player.dir[1];
+    spr(ctx,DINO[moving?(tick>>3)%2:0],Math.round(x*T),Math.round(y*T),1,null,player.flip);
+  }
+}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;tick++;
+  if(state==='play'){
+    movePlayer(dt);enemies.forEach(e=>moveEnemy(e,dt));
+    if(fright>0)fright=Math.max(0,fright-dt);
+    collide();
+  }else if(state==='ready'||state==='dead'||state==='level'||state==='over'){
+    pauseT-=dt;
+    if(pauseT<=0){
+      if(state==='ready'){state='play';banner('')}
+      else if(state==='dead'){resetPos();state='ready';pauseT=1.2;banner('PRÊT ?')}
+      else if(state==='level'){level++;hud();newLevel();state='ready';pauseT=1.5;banner('NIVEAU '+level)}
+      else if(state==='over')gameOver();
+    }
+  }
+  draw();requestAnimationFrame(loop);
+}
+
+let AC;
+function beep(f,d=.08,type='square',when=0,vol=.05){
+  if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+when;
+  o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const tune=(n,s=.1,ty='square')=>n.forEach((f,i)=>f&&beep(f,s*.9,ty,i*s));
+let ch=0;
+const SFX={chomp:()=>beep((ch^=1)?520:400,.05,'triangle',0,.07),power:()=>tune([392,523,659,784,1046],.07),
+  crunch:()=>tune([880,660,990],.06),die:()=>tune([494,466,440,415,392,370,349,330],.09,'sawtooth'),
+  level:()=>tune([523,659,784,1046,784,1046],.11),start:()=>tune([262,330,392,523,392,523,659],.1)};
+
+const banner=t=>$('banner').textContent=t;
+function hud(){
+  $('score').textContent=score;$('lvl').textContent=level;
+  if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){}}
+  $('best').textContent=best;
+  $('lives').innerHTML=Array.from({length:Math.max(lives,0)},()=>'<canvas class="px" width="16" height="16"></canvas>').join('');
+  $('lives').querySelectorAll('canvas').forEach(c=>mini(c,DINO[0]));
+}
+function start(){
+  score=0;lives=5;level=1;newLevel();hud();
+  $('title').hidden=true;$('over').hidden=true;
+  state='ready';pauseT=1.8;banner('PRÊT ?');SFX.start();
+}
+function gameOver(){
+  state='end';banner('');
+  $('oT').textContent='PARTIE FINIE';
+  $('oS').innerHTML='SCORE : '+score+'<br>NIVEAU : '+level+'<br>RECORD : '+best;
+  $('over').hidden=false;
+}
+
+// Commandes : croix, glissement, clavier
+const setDir=d=>{if(state==='play'||state==='ready')player.next=d};
+document.querySelectorAll('.pad button').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();setDir(b.dataset.d.split(',').map(Number));b.classList.add('on')});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('on')));
+});
+let sw=null;
+const bd=$('board');
+bd.addEventListener('pointerdown',e=>{sw=[e.clientX,e.clientY]});
+bd.addEventListener('pointermove',e=>{
+  if(!sw)return;const dx=e.clientX-sw[0],dy=e.clientY-sw[1];
+  if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+  setDir(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]);sw=[e.clientX,e.clientY];
+});
+['pointerup','pointercancel'].forEach(ev=>bd.addEventListener(ev,()=>sw=null));
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();setDir(KEYS[e.key])}});
+
+$('play').onclick=start;$('again').onclick=start;
+$('snd').onclick=()=>{sound=!sound;$('snd').innerHTML='SON<br>'+(sound?'OUI':'NON')};
+
+mini($('tDino'),DINO[1]);mini($('tPtero'),PTERO[0],COLS[0]);
+mini($('rFood'),BERRY);mini($('rPtero'),PTERO[0],COLS[1]);mini($('rEgg'),EGG);
+newLevel();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

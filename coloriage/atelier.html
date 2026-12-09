@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Atelier coloriage</title>
+<meta name="claude:search" content="Jeu de coloriage tactile pour enfants d'environ 7 ans, pensé pour le smartphone. Quinze dessins détaillés (chalet, judo, voiture de police, train à vapeur, pompiers, fusée, dinosaure, fonds marins, voilier, château, robot, papillon, mandala, football, page libre), vingt-quatre couleurs, remplissage d'un toucher ou crayon libre, et un bouton lecture qui rembobine puis rejoue le coloriage. Fond bleu nuit, page blanche, gros boutons ronds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de dessin, sérieux mais chaleureux, gros boutons
+   IDEA: une planche à dessin posée sur un bureau bleu nuit
+   PICTURE: le dessin, grand, au centre
+   COLOUR and TYPE: bleu nuit, page blanche, accent corail, Nunito
+   LAYOUT: titre + flèches, page carrée, outils, palette */
+:root{color-scheme:dark;--bg:#1f2a44;--btn:#2f3d60;--ink:#f3f0ea;--acc:#ff7a59;--page:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:800 17px/1.3 Nunito,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+.app{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px 16px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35}
+svg .r{stroke:#1d1a2b;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+svg .o{fill:none;stroke:#1d1a2b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+svg .k{fill:#1d1a2b;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:flex;align-items:center;gap:8px}
+.ttl{flex:1;display:flex;flex-direction:column;align-items:center;background:none;padding:4px}
+.ttl b{font-size:26px;line-height:1.05;display:flex;align-items:center;gap:6px}
+.ttl b svg{width:20px;height:20px}
+.ttl small{font-size:14px;opacity:.65}
+.rb{width:52px;height:52px;flex:none;border-radius:50%;background:var(--btn);display:grid;place-items:center}
+.rb svg{width:26px;height:26px}
+.rb:active{transform:scale(.94)}
+</style>
+<div class="top">
+  <button class="rb" id="prev" aria-label="Dessin précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button class="ttl" id="ttl" aria-label="Choisir un dessin"><b><span id="name">Chalet</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></b><small id="count">1 / 15</small></button>
+  <button class="rb" id="next" aria-label="Dessin suivant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4 8 8-8 8"/></svg></button>
+</div>
+
+<style>
+.page{position:relative;background:var(--page);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);aspect-ratio:1;width:100%;max-width:52vh;margin:0 auto;overflow:hidden}
+.page svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.page .r{transition:fill .12s}
+.page .ln{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.page.playing svg{pointer-events:none}
+.bravo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) scale(.6);opacity:0;background:var(--acc);color:#fff;padding:8px 20px;border-radius:30px;font-size:22px;pointer-events:none;transition:.3s}
+.bravo.on{opacity:1;transform:translateX(-50%) scale(1)}
+</style>
+<div class="page" id="page">
+  <svg id="art" viewBox="0 0 400 400" aria-label="Dessin à colorier"></svg>
+  <div class="bravo" id="bravo">Bravo !</div>
+</div>
+
+<style>
+.tools{display:flex;gap:8px;justify-content:center}
+.tool{height:56px;padding:0 18px;border-radius:28px;background:var(--btn);display:flex;align-items:center;gap:8px}
+.tool svg{width:28px;height:28px}
+.tool[aria-pressed=true]{background:var(--acc);color:#fff}
+.tool:active{transform:scale(.95)}
+.tool.small{width:56px;padding:0;justify-content:center}
+.tool.warn[data-sure]{background:#e63946;color:#fff}
+@media(max-width:430px){.tool span{display:none}.tool{width:56px;padding:0;justify-content:center}}
+</style>
+<div class="tools">
+  <button class="tool" id="tFill" aria-pressed="true" aria-label="Remplir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m4 11 7-7 8 8-7 7z"/><path d="M4 11h15"/><path d="M20 15c0 0-2 2.6-2 3.8a2 2 0 0 0 4 0c0-1.2-2-3.8-2-3.8z" fill="currentColor"/></svg><span>Remplir</span></button>
+  <button class="tool" id="tPen" aria-pressed="false" aria-label="Crayon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="m13.5 6.5 4 4"/></svg><span>Crayon</span></button>
+  <button class="tool small" id="tPlay" aria-pressed="false" aria-label="Lecture"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+  <button class="tool small" id="tUndo" aria-label="Annuler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="tool small warn" id="tClear" aria-label="Tout effacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+</div>
+
+<style>
+.size{display:flex;justify-content:center;gap:10px}
+.size button{width:52px;height:52px;border-radius:50%;background:var(--btn);display:grid;place-items:center}
+.size button i{display:block;border-radius:50%;background:currentColor}
+.size button[aria-pressed=true]{background:var(--acc);color:#fff}
+.size[hidden]{display:none}
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;background:var(--btn);padding:12px;border-radius:20px}
+.sw{aspect-ratio:1;border-radius:50%;border:2px solid rgba(0,0,0,.25);min-height:44px;transition:transform .12s}
+.sw[aria-pressed=true]{transform:scale(1.1);box-shadow:0 0 0 3px var(--btn),0 0 0 6px var(--ink)}
+</style>
+<div class="size" id="size" hidden></div>
+<div class="pal" id="pal"></div>
+
+<style>.kh{display:block;text-align:center;margin:6px auto 0;padding:10px 16px;color:inherit;opacity:.75;text-decoration:none;font-size:11px}</style><a class="kh" href="../index.html">&#8592; ACCUEIL</a>
+
+</div>
+
+<style>
+.gal{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 12px 24px;z-index:5}
+.gal[hidden]{display:none}
+.gal-in{max-width:560px;margin:0 auto}
+.gal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.gal-h h2{margin:0;font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.th{background:var(--page);border-radius:14px;padding:6px;color:#1d1a2b;font-size:14px}
+.th svg{display:block;width:100%;aspect-ratio:1;pointer-events:none}
+.th[aria-current=true]{outline:4px solid var(--acc)}
+</style>
+<div class="gal" id="gal" hidden>
+  <div class="gal-in">
+    <div class="gal-h"><h2>Choisis un dessin</h2>
+      <button class="rb" id="galX" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+{
+const COLORS=[
+'#e63946','#ff4d6d','#ff7eb6','#ffc2d9','#ff8c1a','#ffb067',
+'#ffd60a','#fff38a','#c5f0a4','#7bd23c','#1fa463','#0b6e4f',
+'#b8e6ff','#3fc1f0','#2364d2','#1b2f80','#c39bd3','#8e44ad',
+'#f3d7b6','#d9a066','#8b5a2b','#8d8d99','#1d1a2b','#ffffff'];
+const SIZES=[6,14,26];
+
+// Aides de dessin
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const pts=(cx,cy,n,R,r,rot=-90)=>rep(r?n*2:n,i=>{const a=(rot+i*360/(r?n*2:n))*Math.PI/180,d=r&&i%2?r:R;return (cx+d*Math.cos(a)).toFixed(1)+','+(cy+d*Math.sin(a)).toFixed(1)+' '});
+const star=(cx,cy,R)=>`<polygon class="r" points="${pts(cx,cy,5,R,R*.45)}"/>`;
+const arch=(x,y,w,h)=>`<path class="r" d="M${x} ${y+h}V${y+w/2}A${w/2} ${w/2} 0 0 1 ${x+w} ${y+w/2}V${y+h}z"/>`;
+const flower=(cx,cy)=>`<path class="o" d="M${cx} ${cy}V${cy+45}"/>`+rep(5,i=>{const a=(i*72-90)*Math.PI/180;return `<circle class="r" cx="${(cx+13*Math.cos(a)).toFixed(1)}" cy="${(cy+13*Math.sin(a)).toFixed(1)}" r="10"/>`})+`<circle class="r" cx="${cx}" cy="${cy}" r="8"/>`;
+const BG='<rect class="r" x="0" y="0" width="400" height="400"/>';
+
+// r = zone à colorier, o = trait, k = détail noir
+const ART=[
+{n:'Chalet',s:BG+`
+<circle class="r" cx="345" cy="55" r="26"/>
+<path class="r" d="M40 75q0-20 22-20q8-18 30-12q18-8 28 10q18 2 16 22z"/>
+<path class="r" d="M0 250 90 120l60 70 80-100 100 120 70-60v110H0z"/>
+<path class="r" d="M90 120 68 152l14-6 13 8 15-4z"/>
+<path class="r" d="M230 90 200 128l15-6 15 10 15-10 17 6z"/>
+<path class="r" d="M0 262q200-40 400 0v138H0z"/>
+<path class="r" d="M188 340q-8 30-40 60h104q-32-30-40-60z"/>
+<path class="r" d="M130 228 200 172l70 56v112H130z"/>
+<path class="r" d="M100 232 200 150l100 82-14 10-86-70-86 70z"/>
+<rect class="r" x="168" y="196" width="16" height="44"/><rect class="r" x="216" y="196" width="16" height="44"/>
+<rect class="r" x="184" y="196" width="32" height="44"/>
+<path class="o" d="M200 196v44M184 218h32"/>
+<rect class="r" x="122" y="258" width="156" height="30"/>
+<path class="o" d="M142 258v30M162 258v30M182 258v30M202 258v30M222 258v30M242 258v30M262 258v30" stroke-width="3"/>
+<rect class="r" x="182" y="294" width="36" height="46" rx="3"/>
+<circle class="k" cx="210" cy="318" r="3"/>
+<rect class="r" x="142" y="300" width="30" height="26"/><rect class="r" x="228" y="300" width="30" height="26"/>
+<path class="o" d="M157 300v26M142 313h30M243 300v26M228 313h30" stroke-width="3"/>
+<rect class="r" x="342" y="335" width="12" height="20"/>
+<path class="r" d="M348 240l24 38h-12l20 30h-12l22 32h-84l22-32h-12l20-30h-12z"/>
+<path class="r" d="M48 345l-18 0 18-30-10 0 18-30 18 30-10 0 18 30z"/>
+<rect class="r" x="51" y="345" width="10" height="16"/>
+${[[95,370],[280,375],[320,390],[120,390]].map(([x,y])=>`<circle class="r" cx="${x}" cy="${y}" r="7"/>`).join('')}`},
+{n:'Judo',s:BG+`
+<rect class="r" x="0" y="300" width="400" height="100"/>
+<path class="o" d="M0 350H400M130 300v50M270 300v50M60 350v50M200 350v50M340 350v50"/>
+<rect class="r" x="300" y="40" width="60" height="110" rx="3"/>
+<rect class="r" x="308" y="52" width="44" height="86"/>
+<path class="o" d="M296 40h68M296 150h68" stroke-width="6"/>
+<circle class="r" cx="70" cy="80" r="34"/><circle class="r" cx="70" cy="80" r="16"/>
+<path class="r" d="M162 245h76l-5 100h-26l-7-72-7 72h-26z"/>
+<ellipse class="r" cx="180" cy="350" rx="20" ry="8"/><ellipse class="r" cx="220" cy="350" rx="20" ry="8"/>
+<path class="r" d="M152 134 118 205l22 9 22-50z"/><path class="r" d="M248 134l34 71-22 9-22-50z"/>
+<circle class="r" cx="128" cy="218" r="13"/><circle class="r" cx="272" cy="218" r="13"/>
+<path class="r" d="M150 132q50-14 100 0l8 124H142z"/>
+<path class="r" d="M186 128 200 168l14-40z"/>
+<path class="o" d="M180 128 200 176 168 256M220 128 200 176"/>
+<rect class="r" x="146" y="210" width="108" height="16" rx="3"/>
+<path class="r" d="M192 218l-14 36h12l10-24 10 24h12l-14-36z"/>
+<rect class="r" x="190" y="110" width="20" height="18"/>
+<circle class="r" cx="200" cy="85" r="30"/>
+<path class="r" d="M170 82q0-42 30-42q32 0 32 42q-10-20-32-20q-20 0-30 20z"/>
+<circle class="k" cx="190" cy="88" r="3.5"/><circle class="k" cx="210" cy="88" r="3.5"/>
+<path class="o" d="M193 101q7 5 14 0" stroke-width="3"/>`},
+{n:'Police',s:`
+<rect class="r" x="0" y="0" width="400" height="270"/>
+<rect class="r" x="10" y="90" width="72" height="180"/><rect class="r" x="88" y="135" width="60" height="135"/><rect class="r" x="300" y="70" width="92" height="200"/>
+${rep(4,i=>`<rect class="r" x="22" y="${105+i*38}" width="18" height="22"/><rect class="r" x="52" y="${105+i*38}" width="18" height="22"/>`)}
+${rep(3,i=>`<rect class="r" x="100" y="${150+i*38}" width="36" height="20"/>`)}
+${rep(4,i=>`<rect class="r" x="312" y="${85+i*42}" width="28" height="26"/><rect class="r" x="352" y="${85+i*42}" width="28" height="26"/>`)}
+<rect class="r" x="0" y="262" width="400" height="18"/>
+<rect class="r" x="0" y="280" width="400" height="120"/>
+<path class="o" d="M20 375h40M120 375h40M220 375h40M320 375h40" stroke-width="6"/>
+<rect class="r" x="185" y="198" width="25" height="16" rx="3"/><rect class="r" x="210" y="198" width="25" height="16" rx="3"/>
+<path class="r" d="M30 325v-36q0-20 18-22l62-6 40-46h115l40 46 50 8q17 4 17 22v34z"/>
+<path class="r" d="M160 225h45v34h-77z"/><path class="r" d="M215 225h45l30 34h-75z"/>
+<rect class="r" x="32" y="282" width="340" height="18"/>
+<text x="200" y="296" text-anchor="middle" class="k" style="font:800 15px Nunito,sans-serif;letter-spacing:2px">POLICE</text>
+<path class="o" d="M210 262v62M222 270h14"/>
+<rect class="r" x="354" y="268" width="16" height="11" rx="3"/><rect class="r" x="32" y="268" width="10" height="12"/>
+<circle class="r" cx="105" cy="325" r="34"/><circle class="r" cx="105" cy="325" r="13"/>
+<circle class="r" cx="300" cy="325" r="34"/><circle class="r" cx="300" cy="325" r="13"/>`},
+{n:'Train',s:BG+`
+<path class="r" d="M0 250q80-80 170-10q80-60 160-10q40-20 70-10v80H0z"/>
+<rect class="r" x="0" y="300" width="400" height="100"/>
+${rep(14,i=>`<rect class="r" x="${i*30+4}" y="333" width="18" height="16" rx="2"/>`)}
+<path class="o" d="M0 334H400" stroke-width="6"/>
+<circle class="r" cx="335" cy="140" r="14"/><circle class="r" cx="355" cy="112" r="18"/><circle class="r" cx="380" cy="80" r="22"/>
+<rect class="r" x="24" y="188" width="162" height="14" rx="5"/>
+<rect class="r" x="30" y="202" width="150" height="84" rx="4"/>
+<rect class="r" x="45" y="216" width="30" height="30" rx="3"/><rect class="r" x="90" y="216" width="30" height="30" rx="3"/><rect class="r" x="135" y="216" width="30" height="30" rx="3"/>
+<rect class="r" x="30" y="260" width="150" height="10"/>
+<rect class="r" x="30" y="286" width="150" height="14"/>
+<path class="o" d="M180 292h18"/>
+<rect class="r" x="200" y="170" width="80" height="116"/>
+<rect class="r" x="190" y="158" width="100" height="16" rx="4"/>
+<rect class="r" x="218" y="188" width="44" height="40" rx="3"/>
+<rect class="r" x="280" y="212" width="94" height="74" rx="10"/>
+<rect class="r" x="370" y="206" width="12" height="80" rx="4"/>
+<path class="r" d="M325 212v-36h-10l5-16h30l5 16h-10v36z"/>
+<path class="r" d="M288 212q12-26 26 0z"/>
+<path class="o" d="M300 222v60M340 222v60" stroke-width="3"/>
+<rect class="r" x="195" y="286" width="190" height="16"/>
+<path class="r" d="M380 290l18 32h-26z"/>
+<circle class="r" cx="70" cy="312" r="20"/><circle class="r" cx="145" cy="312" r="20"/>
+<circle class="r" cx="235" cy="310" r="24"/><circle class="r" cx="295" cy="310" r="24"/><circle class="r" cx="352" cy="314" r="20"/>
+<circle class="r" cx="235" cy="310" r="8"/><circle class="r" cx="295" cy="310" r="8"/>
+<path class="o" d="M235 310H295" stroke-width="6"/>`},
+{n:'Pompiers',s:`
+<rect class="r" x="0" y="0" width="400" height="320"/>
+<rect class="r" x="250" y="40" width="130" height="280"/>
+${rep(5,i=>`<rect class="r" x="265" y="${55+i*48}" width="40" height="30"/><rect class="r" x="325" y="${55+i*48}" width="40" height="30"/>`)}
+<path class="r" d="M265 55q15-35 5-50q25 15 20 50z"/>
+<rect class="r" x="0" y="320" width="400" height="80"/>
+<rect class="r" x="40" y="158" width="250" height="14" rx="3"/>
+<path class="o" d="${rep(12,i=>`M${55+i*20} 158v14`)}" stroke-width="3"/>
+<rect class="r" x="30" y="180" width="220" height="112" rx="6"/>
+<rect class="r" x="45" y="196" width="58" height="66" rx="3"/><rect class="r" x="112" y="196" width="58" height="66" rx="3"/><rect class="r" x="179" y="196" width="58" height="66" rx="3"/>
+<path class="o" d="M90 228h8M157 228h8M224 228h8"/>
+<path class="r" d="M250 292V170h70l45 55v67z"/>
+<path class="r" d="M262 182h53l35 43h-88z"/>
+<rect class="r" x="280" y="156" width="28" height="14" rx="3"/>
+<rect class="r" x="30" y="268" width="335" height="12"/>
+<rect class="r" x="353" y="238" width="12" height="14" rx="2"/>
+<rect class="r" x="355" y="278" width="22" height="18" rx="3"/>
+<circle class="r" cx="90" cy="295" r="30"/><circle class="r" cx="90" cy="295" r="12"/>
+<circle class="r" cx="300" cy="295" r="30"/><circle class="r" cx="300" cy="295" r="12"/>`},
+{n:'Fusée',s:BG+`
+<circle class="r" cx="55" cy="365" r="110"/>
+<circle class="r" cx="30" cy="320" r="15"/><circle class="r" cx="95" cy="300" r="10"/><circle class="r" cx="75" cy="375" r="18"/>
+<ellipse class="r" cx="320" cy="110" rx="72" ry="16" transform="rotate(-15 320 110)"/>
+<circle class="r" cx="320" cy="110" r="38"/>
+<path class="o" d="M286 98q34-8 68-2M284 120q36-6 72 0" stroke-width="3"/>
+${star(60,60,14)}${star(140,30,9)}${star(360,240,12)}${star(300,350,10)}${star(110,200,8)}${star(260,40,7)}
+<path class="r" d="M180 322q30 80 60 0z"/>
+<path class="r" d="M195 322q15 46 30 0z"/>
+<path class="r" d="M176 240l-42 82h46z"/><path class="r" d="M244 240l42 82h-46z"/>
+<path class="r" d="M175 322V150q0-70 35-110q35 40 35 110v172z"/>
+<path class="r" d="M184 95q10-33 26-55q16 22 26 55z"/>
+<rect class="r" x="175" y="280" width="70" height="18"/>
+<rect class="r" x="204" y="290" width="12" height="40" rx="3"/>
+<circle class="r" cx="210" cy="165" r="25"/><circle class="r" cx="210" cy="165" r="14"/>
+${[[183,120],[237,120],[183,215],[237,215],[183,260],[237,260]].map(([x,y])=>`<circle class="k" cx="${x}" cy="${y}" r="2.5"/>`).join('')}`},
+{n:'Dinosaure',s:BG+`
+<path class="r" d="M290 265 345 150h25l50 115z"/>
+<path class="r" d="M345 150q5 30-5 50q15-10 20-30q5 25 15 35q-5-30 0-55z"/>
+<circle class="r" cx="358" cy="122" r="16"/><circle class="r" cx="378" cy="92" r="20"/>
+<path class="r" d="M0 300q200-30 400 0v100H0z"/>
+<path class="r" d="M60 300q-5-80 15-140h10q-17 60-10 140z"/>
+<path class="r" d="M80 160q-40-30-65 0q30-15 65 0z"/><path class="r" d="M80 160q40-35 70-10q-35-10-70 10z"/>
+<path class="r" d="M80 160q-20-45-50-50q35 15 50 50z"/><path class="r" d="M80 160q25-50 55-55q-35 20-55 55z"/>
+<g transform="translate(-45 0)"><path class="r" d="M160 230q-70-10-140 50q80-25 145-5z"/>
+<path class="r" d="M185 250q45 0 45 40l-8 50h18v15h-45l10-20-5-35q-20-10-15-50z"/>
+<path class="r" d="M150 230q10-50 70-55q40 0 50 25l5 40q-5 50-55 55q-50 0-70-25z"/>
+<path class="r" d="M165 265q35 25 85 15q-15 15-40 16q-35-4-45-31z"/>
+<path class="r" d="M235 260q25 5 20 40l-5 40h18v15h-43l10-20z"/>
+<path class="r" d="M262 215q23 5 28 20l-8 5q-7-12-20-12z"/>
+<path class="r" d="M245 185q-5-45 30-55l60-2q15 2 13 22l-3 15h-45q-10 17-25 35z"/>
+<path class="r" d="M300 165h45q-2 15-15 20h-35z"/>
+<path class="o" d="M305 165l5 7 5-7 5 7 5-7 5 7 5-7 5 7" stroke-width="2.5"/>
+<path class="o" d="M190 200q5 15 0 30M215 190q5 15 0 30M240 192q5 12 0 25" stroke-width="3"/>
+<circle class="r" cx="300" cy="142" r="7"/><circle class="k" cx="302" cy="142" r="3"/><circle class="k" cx="340" cy="140" r="2"/></g>`},
+{n:'Fonds marins',s:BG+`
+<path class="r" d="M0 340q100-20 200 0t200-5v65H0z"/>
+<path class="r" d="M40 345q-20-55 5-95q15-40-5-80q30 40 18 85q-18 40 2 90z"/>
+<path class="r" d="M360 345q-20-55 5-95q15-40-5-80q30 40 18 85q-18 40 2 90z"/>
+<path class="r" d="M110 345v-45l-20-30 10-5 15 25v-30l-10-30 10-5 10 30 10-30 10 5-13 35v25l16-22 8 7-20 30v40z"/>
+<ellipse class="r" cx="210" cy="352" rx="30" ry="13"/>
+${star(300,355,18)}
+<path class="r" d="M160 180q70-60 130 0q-60 60-130 0z"/>
+<path class="r" d="M285 180l45-35-8 35 8 35z"/>
+<path class="r" d="M200 150q12 30 0 62l15 4q12-36 0-72z"/>
+<path class="r" d="M245 148q12 32 0 64l13-6q9-26 0-52z"/>
+<path class="r" d="M220 140q15-25 35 0z"/><path class="r" d="M220 220q15 20 30-2z"/>
+<circle class="r" cx="180" cy="172" r="8"/><circle class="k" cx="179" cy="172" r="3.5"/>
+<path class="r" d="M60 90q30-25 60 0q-30 25-60 0z"/><path class="r" d="M118 90l22-15v30z"/><circle class="k" cx="72" cy="88" r="3"/>
+<path class="r" d="M290 70q25-20 50 0q-25 20-50 0z"/><path class="r" d="M338 70l18-12v24z"/><circle class="k" cx="300" cy="68" r="3"/>
+<circle class="r" cx="185" cy="120" r="9"/><circle class="r" cx="175" cy="92" r="6"/><circle class="r" cx="188" cy="68" r="4"/>`},
+{n:'Voilier',s:`
+<rect class="r" x="0" y="0" width="400" height="290"/>
+<circle class="r" cx="60" cy="60" r="28"/>
+<path class="r" d="M150 60q0-18 20-18q8-15 26-10q16-6 24 8q16 2 14 20z"/>
+<path class="o" d="M250 60q8-8 16 0q8-8 16 0M215 85q6-6 12 0q6-6 12 0"/>
+<path class="r" d="M280 300q20-50 60-45q45-5 60 35v30H280z"/>
+<path class="r" d="M320 255l8-125h34l8 125z"/>
+<path class="r" d="M322 225l2-28h42l2 28z"/><path class="r" d="M326 170l1-20h36l1 20z"/>
+<rect class="r" x="330" y="105" width="30" height="25"/><rect class="r" x="336" y="110" width="18" height="15"/>
+<path class="r" d="M325 105l20-20 20 20z"/>
+<path class="r" d="M0 280q50-15 100 0t100 0 100 0 100 0v120H0z"/>
+<rect class="r" x="155" y="95" width="8" height="205"/>
+<path class="r" d="M163 95l32 10-32 10z"/>
+<path class="r" d="M150 110v175H70z"/>
+<path class="r" d="M168 120v165h78z"/>
+<path class="r" d="M60 300h200l-25 40H90z"/>
+<path class="r" d="M66 309h188l-6 9H72z"/>
+<circle class="r" cx="125" cy="328" r="6"/><circle class="r" cx="160" cy="328" r="6"/><circle class="r" cx="195" cy="328" r="6"/>
+<path class="o" d="M30 370q20-10 40 0M250 360q20-10 40 0M140 385q20-10 40 0" stroke-width="3"/>`},
+{n:'Château',s:BG+`
+<circle class="r" cx="340" cy="45" r="22"/>
+<path class="r" d="M0 330q200-45 400 0v70H0z"/>
+<rect class="r" x="160" y="110" width="80" height="80"/>
+<path class="r" d="M152 110l48-70 48 70z"/>
+<path class="o" d="M200 40V15"/><path class="r" d="M200 15l24 7-24 8z"/>
+${rep(8,i=>`<rect class="r" x="${92+i*28}" y="166" width="14" height="14"/>`)}
+<rect class="r" x="90" y="180" width="220" height="150"/>
+<rect class="r" x="50" y="140" width="70" height="190"/><rect class="r" x="280" y="140" width="70" height="190"/>
+<path class="r" d="M42 140l43-80 43 80z"/><path class="r" d="M272 140l43-80 43 80z"/>
+<path class="o" d="M85 60V35M315 60V35"/><path class="r" d="M85 35l24 7-24 8z"/><path class="r" d="M315 35l24 7-24 8z"/>
+${arch(75,180,20,30)}${arch(75,250,20,30)}${arch(305,180,20,30)}${arch(305,250,20,30)}${arch(190,135,20,30)}
+${arch(125,215,18,26)}${arch(257,215,18,26)}
+<path class="r" d="M165 330v-55q35-45 70 0v55z"/>
+<path class="o" d="M182 262v68M200 255v75M218 262v68M165 290h70M165 310h70" stroke-width="3"/>
+<path class="r" d="M160 330h80l10 40h-100z"/>
+<path class="o" d="M60 170h20M100 300h20M290 180h20M240 200h20" stroke-width="3"/>`},
+{n:'Robot',s:BG+`
+<rect class="r" x="0" y="335" width="400" height="65"/>
+<path class="o" d="M200 70V38"/><circle class="r" cx="200" cy="32" r="10"/>
+<rect class="r" x="125" y="95" width="15" height="40" rx="4"/><rect class="r" x="260" y="95" width="15" height="40" rx="4"/>
+<rect class="r" x="140" y="70" width="120" height="90" rx="14"/>
+<circle class="r" cx="175" cy="108" r="16"/><circle class="r" cx="225" cy="108" r="16"/>
+<circle class="k" cx="175" cy="108" r="6"/><circle class="k" cx="225" cy="108" r="6"/>
+<rect class="r" x="170" y="135" width="60" height="12" rx="4"/>
+<path class="o" d="M185 135v12M200 135v12M215 135v12" stroke-width="3"/>
+<rect class="r" x="185" y="160" width="30" height="15"/>
+<rect class="r" x="80" y="185" width="40" height="90" rx="14"/><rect class="r" x="280" y="185" width="40" height="90" rx="14"/>
+<path class="r" d="M85 275h30v15l-8 10h-14l-8-10z"/><path class="r" d="M285 275h30v15l-8 10h-14l-8-10z"/>
+<rect class="r" x="120" y="175" width="160" height="130" rx="16"/>
+<rect class="r" x="150" y="195" width="100" height="62" rx="8"/>
+<circle class="r" cx="172" cy="218" r="9"/><circle class="r" cx="200" cy="218" r="9"/><circle class="r" cx="228" cy="218" r="9"/>
+<rect class="r" x="165" y="238" width="70" height="9" rx="4"/>
+<rect class="r" x="150" y="270" width="100" height="18" rx="5"/>
+<rect class="r" x="145" y="305" width="35" height="30"/><rect class="r" x="220" y="305" width="35" height="30"/>
+<rect class="r" x="135" y="330" width="55" height="18" rx="8"/><rect class="r" x="210" y="330" width="55" height="18" rx="8"/>`},
+{n:'Papillon',s:BG+`
+${flower(60,320)}${flower(340,330)}
+${[0,1].map(m=>`<g ${m?'transform="matrix(-1 0 0 1 400 0)"':''}>
+<path class="r" d="M195 175q-55-125-145-115q-30 80 145 135z"/>
+<path class="r" d="M182 172q-45-90-105-87q-12 45 105 98z"/>
+<circle class="r" cx="100" cy="102" r="13"/><circle class="r" cx="138" cy="134" r="9"/>
+<path class="r" d="M195 205q-105-5-110 85q35 50 110-65z"/>
+<path class="r" d="M185 215q-75 5-80 70q25 25 80-57z"/>
+<circle class="r" cx="130" cy="265" r="12"/></g>`).join('')}
+<rect class="r" x="190" y="150" width="20" height="140" rx="10"/>
+<circle class="r" cx="200" cy="140" r="14"/>
+<path class="o" d="M195 130q-20-50-45-60M205 130q20-50 45-60"/>
+<circle class="k" cx="150" cy="70" r="6"/><circle class="k" cx="250" cy="70" r="6"/>`},
+{n:'Mandala',s:BG+`
+${rep(12,i=>`<circle class="r" cx="200" cy="20" r="8" transform="rotate(${i*30+15} 200 200)"/>`)}
+${rep(12,i=>`<ellipse class="r" cx="200" cy="85" rx="24" ry="60" transform="rotate(${i*30} 200 200)"/>`)}
+<circle class="r" cx="200" cy="200" r="110"/>
+${rep(12,i=>`<ellipse class="r" cx="200" cy="112" rx="18" ry="40" transform="rotate(${i*30+15} 200 200)"/>`)}
+<circle class="r" cx="200" cy="200" r="70"/>
+${rep(8,i=>`<ellipse class="r" cx="200" cy="160" rx="14" ry="28" transform="rotate(${i*45} 200 200)"/>`)}
+<circle class="r" cx="200" cy="200" r="24"/><circle class="r" cx="200" cy="200" r="10"/>
+${[[28,28],[372,28],[28,372],[372,372]].map(([x,y])=>`<circle class="r" cx="${x}" cy="${y}" r="18"/><circle class="r" cx="${x}" cy="${y}" r="8"/>`).join('')}`},
+{n:'Football',s:BG+`
+<circle class="r" cx="345" cy="45" r="22"/>
+${rep(5,i=>`<rect class="r" x="${i*80}" y="240" width="40" height="160"/><rect class="r" x="${i*80+40}" y="240" width="40" height="160"/>`)}
+<path class="o" d="M0 262H400"/>
+<path class="o" d="${rep(12,i=>`M${92+i*20} 92V250`)}${rep(8,i=>`M72 ${112+i*20}H328`)}" stroke-width="2"/>
+<rect class="r" x="60" y="80" width="12" height="172"/><rect class="r" x="328" y="80" width="12" height="172"/>
+<rect class="r" x="60" y="80" width="280" height="12"/>
+<circle class="r" cx="200" cy="325" r="48"/>
+<polygon class="r" points="${pts(200,325,5,18)}"/>
+<path class="o" d="${rep(5,i=>{const a=(i*72-90)*Math.PI/180;return `M${(200+18*Math.cos(a)).toFixed(1)} ${(325+18*Math.sin(a)).toFixed(1)}L${(200+48*Math.cos(a)).toFixed(1)} ${(325+48*Math.sin(a)).toFixed(1)}`})}"/>`},
+{n:'Page libre',s:BG}
+];
+
+const $=id=>document.getElementById(id);
+const art=$('art'),pal=$('pal'),sizeBox=$('size'),bravo=$('bravo'),gal=$('gal'),grid=$('grid'),page=$('page');
+let cur=0,color=COLORS[0],mode='fill',size=SIZES[1],log=[],playing=false,timer;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KEY='atelier-';
+
+pal.innerHTML=COLORS.map((c,i)=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Couleur ${i+1}" aria-pressed="${i==0}"></button>`).join('');
+sizeBox.innerHTML=SIZES.map(s=>`<button data-s="${s}" aria-label="Épaisseur ${s}" aria-pressed="${s==size}"><i style="width:${s*.8+4}px;height:${s*.8+4}px"></i></button>`).join('');
+
+const regions=(root=art)=>[...root.querySelectorAll('.r')];
+function apply(root,lg,k=lg.length){
+  const rs=regions(root);rs.forEach(r=>r.setAttribute('fill','#fff'));
+  const ln=root.querySelector('.lines');if(ln)ln.innerHTML='';
+  for(let j=0;j<k;j++){const a=lg[j];
+    if(a.t==='f'){if(rs[a.i])rs[a.i].setAttribute('fill',a.c)}
+    else if(ln)addLine(ln,a.d,a.c,a.w);}
+}
+function addLine(g,d,c,w){
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('class','ln');p.setAttribute('d',d);p.setAttribute('stroke',c);p.setAttribute('stroke-width',w);
+  g.appendChild(p);return p;
+}
+function load(i){
+  stop();
+  cur=(i+ART.length)%ART.length;
+  art.innerHTML=ART[cur].s+'<g class="lines"></g>';
+  log=store.get(KEY+cur)||[];apply(art,log);
+  $('name').textContent=ART[cur].n;$('count').textContent=(cur+1)+' / '+ART.length;
+  bravo.classList.remove('on');store.set(KEY+'cur',cur);
+}
+const save=()=>store.set(KEY+cur,log);
+function checkDone(){
+  const rs=regions();if(rs.length<2)return;
+  if(rs.every(r=>r.getAttribute('fill')!=='#fff')){bravo.classList.add('on');setTimeout(()=>bravo.classList.remove('on'),1800)}
+}
+function pt(e){const b=art.getBoundingClientRect();return [((e.clientX-b.left)/b.width*400).toFixed(1),((e.clientY-b.top)/b.height*400).toFixed(1)]}
+
+let drawing=null;
+art.addEventListener('pointerdown',e=>{
+  if(playing)return;e.preventDefault();
+  if(mode==='fill'){
+    const r=e.target.closest('.r');if(!r)return;
+    if(r.getAttribute('fill')===color)return;
+    r.setAttribute('fill',color);log.push({t:'f',i:regions().indexOf(r),c:color});save();checkDone();
+  }else{
+    art.setPointerCapture(e.pointerId);
+    const [x,y]=pt(e);drawing=addLine(art.querySelector('.lines'),`M${x} ${y}L${x} ${y}`,color,size);
+  }
+});
+art.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pt(e);drawing.setAttribute('d',drawing.getAttribute('d')+`L${x} ${y}`)});
+const end=()=>{if(drawing){log.push({t:'l',d:drawing.getAttribute('d'),c:drawing.getAttribute('stroke'),w:drawing.getAttribute('stroke-width')});drawing=null;save()}};
+art.addEventListener('pointerup',end);art.addEventListener('pointercancel',end);
+
+// Lecture : rembobine pas à pas jusqu'à la page blanche, puis rejoue tout le coloriage
+const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',STOP='<rect x="6" y="6" width="12" height="12" rx="2"/>';
+function setPlayUI(on){
+  playing=on;page.classList.toggle('playing',on);$('tPlay').setAttribute('aria-pressed',on);$('playIco').innerHTML=on?STOP:PLAY;
+  ['tFill','tPen','tUndo','tClear','prev','next','ttl'].forEach(id=>$(id).disabled=on);
+}
+function stop(){if(!playing)return;clearTimeout(timer);setPlayUI(false);apply(art,log)}
+function play(){
+  if(playing){stop();return}
+  const n=log.length;if(!n)return;
+  const frames=[];for(let k=n;k>=0;k--)frames.push(k);for(let k=1;k<=n;k++)frames.push(k);
+  const d=Math.max(45,Math.min(220,3000/n));let f=0;
+  setPlayUI(true);
+  const step=()=>{apply(art,log,frames[f]);
+    if(++f>=frames.length){setPlayUI(false);return}
+    timer=setTimeout(step,frames[f-1]===0?700:d)};
+  step();
+}
+$('tPlay').onclick=play;
+
+pal.addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;color=b.dataset.c;pal.querySelectorAll('.sw').forEach(s=>s.setAttribute('aria-pressed',s===b))});
+sizeBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;size=+b.dataset.s;sizeBox.querySelectorAll('button').forEach(s=>s.setAttribute('aria-pressed',s===b))});
+function setMode(m){mode=m;$('tFill').setAttribute('aria-pressed',m==='fill');$('tPen').setAttribute('aria-pressed',m==='pen');sizeBox.hidden=m!=='pen'}
+$('tFill').onclick=()=>setMode('fill');$('tPen').onclick=()=>setMode('pen');
+$('tUndo').onclick=()=>{if(!log.length)return;log.pop();apply(art,log);save()};
+let sureT;
+$('tClear').onclick=function(){
+  if(!this.dataset.sure){this.dataset.sure=1;clearTimeout(sureT);sureT=setTimeout(()=>delete this.dataset.sure,2500);return}
+  delete this.dataset.sure;log=[];apply(art,log);save();
+};
+$('prev').onclick=()=>load(cur-1);$('next').onclick=()=>load(cur+1);
+
+$('ttl').onclick=()=>{
+  grid.innerHTML=ART.map((a,i)=>`<button class="th" data-i="${i}" aria-current="${i===cur}"><svg viewBox="0 0 400 400">${a.s}<g class="lines"></g></svg>${a.n}</button>`).join('');
+  grid.querySelectorAll('.th').forEach(b=>apply(b,store.get(KEY+b.dataset.i)||[]));
+  gal.hidden=false;gal.scrollTop=0;
+};
+grid.addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;load(+b.dataset.i);gal.hidden=true});
+$('galX').onclick=()=>gal.hidden=true;
+
+const s0=store.get(KEY+'cur');
+load(typeof s0==='number'&&s0<ART.length?s0:0);
+}
+</script>
+</body>
+</html>

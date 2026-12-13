@@ -59,6 +59,9 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .tile span{display:block;font-size:14px;opacity:.75;font-weight:700;margin-top:3px}
 .new{display:inline-block;font:400 8px/1 'Press Start 2P',monospace;background:var(--yel);color:#000;padding:4px 5px;margin-left:6px;vertical-align:3px}
 .empty{opacity:.6;font-size:14px}
+.age{margin:16px 0 10px;font-size:15px;color:var(--c);display:flex;align-items:center;gap:10px}
+.age:first-of-type{margin-top:0}
+.age::after{content:"";flex:1;height:2px;background:var(--c);opacity:.35}
 footer{text-align:center;font:400 8px/1.8 'Press Start 2P',monospace;opacity:.45;margin-top:10px}
 </style>
 <main id="shelves"></main>
@@ -79,12 +82,13 @@ const ITEMS=[
   {cat:'jeux',t:'Chaperon contre Loup',d:'Course au dé jusqu’à chez mère-grand',href:'jeux/chaperon.html',ic:'chap'},
   {cat:'jeux',t:'Dino Glouton',d:'Mange tout, évite les ptéros',href:'jeux/dino.html',ic:'dino'},
   {cat:'jeux',t:'Le trésor du pirate',d:'Cours, saute, évite les boulets',href:'jeux/pirate.html',ic:'pirate'},
-  {cat:'jeux',t:'L’écho des couleurs',d:'Écoute la suite et répète-la',href:'jeux/echo.html',ic:'echo',isNew:1},
+  {cat:'jeux',t:'L’écho des couleurs',d:'Écoute la suite et répète-la',href:'jeux/echo.html',ic:'echo'},
   {cat:'histoires',t:'Bila et la graine de lumière',d:'5 chapitres, à toi de choisir',href:'histoires/graine-de-lumiere.html',ic:'book1'},
   {cat:'histoires',t:'Bila et le Royaume des Pétales',d:'5 chapitres et des pouvoirs magiques',href:'histoires/royaume-des-petales.html',ic:'book2'},
   {cat:'histoires',t:'Bila et la lanterne des fêtes',d:'Le retour de Papi, la tyrolienne, le marché',href:'histoires/lanterne-des-fetes.html',ic:'book3'},
   {cat:'histoires',t:'Bila et les lutins farceurs',d:'3 chapitres : farces, marmite et le troll Moussu',href:'histoires/lutins-farceurs.html',ic:'book4'},
-  {cat:'educatif',t:'Les ballons à calcul',d:'Additions et soustractions jusqu’à 20',href:'educatif/calcul.html',ic:'balloon'}
+  {cat:'educatif',age:'5-6 ans',t:'Qu’est-ce qui vient après ?',d:'Suites de formes et de couleurs',href:'educatif/suites.html',ic:'suite',isNew:1},
+  {cat:'educatif',age:'7-8 ans',t:'Les ballons à calcul',d:'Additions et soustractions jusqu’à 20',href:'educatif/calcul.html',ic:'balloon'}
 ];
 
 const PAL={R:'#e4202f',S:'#f6c49a',K:'#141414',B:'#8b5a2b',W:'#f5f5f5',G:'#8a8a99',g:'#4a4a5a',Y:'#ffd23f',P:'#ff7eb6',D:'#4cc35a',d:'#c5f0a4',b:'#3fa9f5',o:'#ff8c1a',v:'#b98cff',V:'#6b3fc4',p:'#e6dcc8',t:'#1fa463',c:'#ff7a59'};
@@ -95,6 +99,7 @@ chap:["......RRRR......",".....RRRRRR.....","....RRSSSSRR....","....RSKSSKSR....
 dino:["................",".........DDDDD..","........DDDDDDD.","........DDKDDDDD","........DDDDW.W.","........DDD.....","..D.....DDDDW.W.",".DD....DDDDDDD..","DDD...DDDDDDD...","DDDDDDDDDdDDD...",".DDDDDDDddDD....","..DDDDDDddD.....","...DDDDDDD......","....DD..DD......","....DD..DD......","................"],
 palette:["................","....pppppppp....","..pppppppppppp..",".ppRRpppppbbpp..",".ppRRpppppbbppp.","pppppppppppppppp","ppYYppppppppDDpp","ppYYppp..pppDDpp","pppppp....pppppp","pppppp....ppppp.","pppppppp..ppvvp.",".ppppppppppvvpp.","..pppppppppppp..","....pppppppp....","................","................"],
 book1:BOOK('t','g'),book2:BOOK('P','V'),book3:BOOK('o','B'),book4:BOOK('R','K'),
+suite:["................","................","................","................",".RRR..bbb..RRR..","RRRRRbbbbbRRRRR.","RRRRRbbbbbRRRRR.","RRRRRbbbbbRRRRR.",".RRR..bbb..RRR..","................","................","............YY..","...........Y..Y.","..............Y.",".............Y..","............Y..."],
 echo:["................","......DDRR......","....DDDDRRRR....","...DDDDDRRRRR...","..DDDDDDRRRRRR..","..DDDDDKKRRRRR..",".DDDDDKKKKRRRRR.",".KKKKKKYYKKKKKK.",".KKKKKKYYKKKKKK.",".YYYYYKKKKbbbbb.","..YYYYYKKbbbbb..","..YYYYYYbbbbbb..","...YYYYYbbbbb...","....YYYYbbbb....","......YYbb......","................"],
 balloon:["................",".....bbbbbb.....","....bbbbbbbb....","...bbWbbbbbbb...","...bWbbbbbbbb...","...bbbbYYbbbb...","...bbbYYYYbbb...","...bbbbYYbbbb...","....bbbbbbbb....",".....bbbbbb.....","......bbbb......",".......bb.......",".......K........","........K.......",".......K........","........K......."],
 house:[".......RR.......","......RRRR......",".....RRRRRR.....","....RRRRRRRR....","...RRRRRRRRRR...","..RRRRRRRRRRRR..",".RRRRRRRRRRRRRR.","..pppppppppppp..","..pYYppppppYYp..","..pYYppppppYYp..","..pppppBBppppp..","..pppppBBppppp..","..pppppBYppppp..","..pppppBBppppp..","..pppppBBppppp..","................"]
@@ -102,10 +107,16 @@ house:[".......RR.......","......RRRR......",".....RRRRRR.....","....RRRRRRRR...
 function draw(cv,name){const c=cv.getContext('2d'),m=SPR[name];for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){const k=m[j][i];if(k!=='.'&&PAL[k]){c.fillStyle=PAL[k];c.fillRect(i,j,1,1)}}}
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
+const tile=i=>`<a class="tile" href="${esc(i.href)}"><canvas class="px" width="16" height="16" data-ic="${esc(i.ic)}"></canvas><div><b>${esc(i.t)}${i.isNew?'<i class="new">NOUVEAU</i>':''}</b><span>${esc(i.d)}</span></div></a>`;
 document.getElementById('shelves').innerHTML=CATS.map(cat=>{
   const its=ITEMS.filter(i=>i.cat===cat.id);
-  return `<section class="shelf" id="${cat.id}" style="--c:${cat.c}"><h2>${cat.name}</h2>
-  ${its.length?`<div class="tiles">${its.map(i=>`<a class="tile" href="${esc(i.href)}"><canvas class="px" width="16" height="16" data-ic="${esc(i.ic)}"></canvas><div><b>${esc(i.t)}${i.isNew?'<i class="new">NOUVEAU</i>':''}</b><span>${esc(i.d)}</span></div></a>`).join('')}</div>`:'<p class="empty">Bientôt…</p>'}</section>`;
+  let body;
+  if(!its.length)body='<p class="empty">Bientôt…</p>';
+  else if(its.some(i=>i.age)){
+    const ages=[...new Set(its.map(i=>i.age||'Tous âges'))].sort();
+    body=ages.map(a=>`<h3 class="age">${esc(a)}</h3><div class="tiles">${its.filter(i=>(i.age||'Tous âges')===a).map(tile).join('')}</div>`).join('');
+  }else body=`<div class="tiles">${its.map(tile).join('')}</div>`;
+  return `<section class="shelf" id="${cat.id}" style="--c:${cat.c}"><h2>${cat.name}</h2>${body}</section>`;
 }).join('');
 document.querySelectorAll('canvas[data-ic]').forEach(c=>SPR[c.dataset.ic]&&draw(c,c.dataset.ic));
 draw(document.getElementById('logo'),'house');

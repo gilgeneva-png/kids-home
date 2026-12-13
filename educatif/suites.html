@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Qu'est-ce qui vient après ?</title>
+<meta name="claude:search" content="Jeu éducatif de suites logiques pour enfants de 5 et 6 ans, style cahier d'école : une suite de formes ou de couleurs (rouge, bleu, rouge, bleu…) s'affiche et l'enfant touche ce qui vient après parmi trois choix. Quatre niveaux, lecture à voix haute, étoiles à gagner, pas de chrono. Motifs, algorithmes, logique maternelle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, encourageant, comme une page de cahier à la maison
+   IDEA: une frise de gommettes collées sur une page de cahier, la dernière case vide
+   PICTURE: la frise en grand, la case « ? » pointillée, trois gommettes à choisir dessous
+   COLOUR and TYPE: papier blanc, lignes bleu pâle, marge rouge, encre bleue, gommettes vives; Andika
+   LAYOUT: barre du haut, frise, choix, encouragement */
+:root{color-scheme:light;--paper:#fffdf7;--line:#cfe0f5;--margin:#ef8a8a;--ink:#24407e;--soft:#6b7fa8;--ok:#2e9e5b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:700 18px/1.4 Andika,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;
+  background-color:var(--paper);
+  background-image:linear-gradient(90deg,transparent 46px,var(--margin) 46px,var(--margin) 48px,transparent 48px),repeating-linear-gradient(0deg,transparent 0 31px,var(--line) 31px 32px)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.app{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 20px 58px;min-height:100%;display:flex;flex-direction:column}
+.view[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+h1{font-size:32px;line-height:1.1;margin:8px 0 4px;text-wrap:balance}
+.lead{color:var(--soft);margin:0 0 22px;font-weight:400}
+.lvls{display:grid;gap:14px}
+.lv{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 14px;box-shadow:3px 3px 0 var(--line);min-height:80px}
+.lv:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.lv .ex{display:flex;gap:2px;flex:none}
+.lv .ex svg{width:18px;height:18px}
+.lv b{display:block;font-size:20px}
+.lv small{display:block;color:var(--soft);font-weight:400;font-size:15px}
+.stars{margin-left:auto;flex:none;font-size:16px;letter-spacing:1px;color:#d9d3c2;white-space:nowrap}
+.stars i,.big i{font-style:normal}.stars i.on,.big i.on{color:#f2b21b}
+.home{display:inline-block;margin-top:26px;color:var(--soft);text-decoration:none;font-size:16px;padding:10px 0}
+</style>
+<section class="view" id="menu">
+  <h1>Qu'est-ce qui vient après ?</h1>
+  <p class="lead">Regarde la suite et trouve la prochaine gommette.</p>
+  <div class="lvls" id="lvls"></div>
+  <a class="home" href="../index.html">&#8592; Retour à l'accueil</a>
+</section>
+
+<style>
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ib{width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;flex:none}
+.ib svg{width:24px;height:24px}
+.bar .lvn{flex:1;text-align:center;font-size:15px;line-height:1.25;color:var(--soft)}
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 18px}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.dots i.ok{background:var(--ok);border-color:var(--ok)}
+.dots i.meh{background:#ffd166;border-color:#d9a400}
+.dots i.cur{transform:scale(1.3)}
+.strip{display:flex;justify-content:center;gap:var(--g);background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 8px;box-shadow:3px 3px 0 var(--line)}
+.cell{width:var(--s);height:var(--s);flex:none;display:grid;place-items:center}
+.cell svg{width:100%;height:100%}
+.cell.q{border:3px dashed var(--soft);border-radius:10px;color:var(--soft);font-size:calc(var(--s)*.55)}
+.cell.q.ok{border-color:transparent;animation:land .4s}
+@keyframes land{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ask{text-align:center;color:var(--soft);margin:18px 0 14px;font-size:19px}
+.choices{display:flex;justify-content:center;gap:16px}
+.ch{width:clamp(84px,24vw,110px);aspect-ratio:1;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:14px;box-shadow:3px 3px 0 var(--line)}
+.ch:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.ch svg{width:100%;height:100%}
+.ch.wrong{opacity:.3;pointer-events:none;animation:wob .4s}
+.ch.right{border-color:var(--ok);box-shadow:0 0 0 4px var(--ok)}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.say{min-height:30px;text-align:center;color:var(--soft);font-size:19px;margin-top:18px}
+</style>
+<section class="view" id="game" hidden>
+  <div class="bar">
+    <button class="ib" id="gBack" aria-label="Retour aux niveaux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
+    <div class="lvn" id="lvn"></div>
+    <button class="ib" id="gSpeak" aria-label="Lire la consigne à voix haute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="strip" id="strip"></div>
+  <p class="ask">Qu'est-ce qui vient après ?</p>
+  <div class="choices" id="choices"></div>
+  <div class="say" id="say"></div>
+</section>
+
+<style>
+.endv{text-align:center;padding-top:30px}
+.endv h1{font-size:40px}
+.big{font-size:56px;letter-spacing:6px;margin:10px 0;color:#d9d3c2}
+.endv p{color:var(--soft);font-weight:400;margin:0 0 24px}
+.btns{display:grid;gap:12px;max-width:300px;margin:0 auto}
+.btn{background:var(--ink);color:#fff;border-radius:12px;padding:16px;font-size:20px;box-shadow:3px 3px 0 var(--line)}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.btn:active{transform:translate(2px,2px)}
+</style>
+<section class="view endv" id="end" hidden>
+  <h1 id="eT">Bravo !</h1>
+  <div class="big" id="eStars"></div>
+  <p id="eS"></p>
+  <div class="btns">
+    <button class="btn" id="eNext">Niveau suivant</button>
+    <button class="btn alt" id="eAgain">Recommencer</button>
+    <button class="btn alt" id="eMenu">Choisir un niveau</button>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const COL={rouge:'#e63946',bleu:'#2f6fd6',jaune:'#f5c518',vert:'#2e9e5b'};
+const CN=Object.keys(COL);
+const SH=['rond','carre','triangle','etoile','coeur'];
+function shape(sh,c){
+  const f=COL[c],s='stroke="#24407e" stroke-width="3" stroke-linejoin="round"';
+  const d={rond:`<circle cx="50" cy="50" r="40" fill="${f}" ${s}/>`,
+    carre:`<rect x="12" y="12" width="76" height="76" rx="8" fill="${f}" ${s}/>`,
+    triangle:`<path d="M50 9 92 86H8z" fill="${f}" ${s}/>`,
+    etoile:`<path d="M50 6l12.6 28.2 30.7 3.1-23 20.6 6.6 30.2L50 72.6 23.1 88.1l6.6-30.2-23-20.6 30.7-3.1z" fill="${f}" ${s}/>`,
+    coeur:`<path d="M50 88S10 62 10 35a20 20 0 0 1 40-6 20 20 0 0 1 40 6c0 27-40 53-40 53z" fill="${f}" ${s}/>`}[sh];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${d}<path d="M30 30q8-10 18-12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="6" stroke-linecap="round"/></svg>`;
+}
+const NOMS={rond:'rond',carre:'carré',triangle:'triangle',etoile:'étoile',coeur:'cœur'};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+// Un motif = une unité qui se répète, par exemple [0,1] pour AB, [0,0,1] pour AAB
+const UNITS={AB:[0,1],ABC:[0,1,2],AAB:[0,0,1],ABB:[0,1,1],AABB:[0,0,1,1]};
+const LEVELS=[
+  {t:'Les couleurs',s:'rouge, bleu, rouge, bleu…',units:['AB','AB','ABC'],kind:'couleur',ex:[['rond','rouge'],['rond','bleu'],['rond','rouge']]},
+  {t:'Les formes',s:'rond, carré, rond, carré…',units:['AB','ABB','AAB'],kind:'forme',ex:[['rond','vert'],['carre','vert'],['rond','vert']]},
+  {t:'Formes et couleurs',s:'Tout change en même temps',units:['AB','ABC','AABB','AAB'],kind:'mix',ex:[['etoile','jaune'],['coeur','rouge'],['etoile','jaune']]},
+  {t:'Le défi',s:'Regarde bien la forme et la couleur',units:['ABC','AABB','ABB','AAB'],kind:'defi',ex:[['triangle','bleu'],['triangle','rouge'],['carre','bleu']]}
+];
+const N=8;
+function makeTokens(kind,n){
+  if(kind==='couleur'){const sh=pick(SH);return shuffle([...CN]).slice(0,n).map(c=>[sh,c])}
+  if(kind==='forme'){const c=pick(CN);return shuffle([...SH]).slice(0,n).map(s=>[s,c])}
+  if(kind==='mix'){const cs=shuffle([...CN]),ss=shuffle([...SH]);return Array.from({length:n},(_,i)=>[ss[i],cs[i]])}
+  // défi : même forme ou même couleur partagée entre les éléments, il faut regarder les deux
+  const s1=pick(SH),s2=pick(SH.filter(x=>x!==s1)),c1=pick(CN),c2=pick(CN.filter(x=>x!==c1));
+  return shuffle([[s1,c1],[s1,c2],[s2,c1]]).slice(0,n);
+}
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+function makeQ(L){
+  const uName=pick(L.units),unit=UNITS[uName],k=Math.max(...unit)+1;
+  const tok=makeTokens(L.kind,k);
+  const len=unit.length>=4?6:unit.length===3?6:5;
+  const off=Math.floor(Math.random()*unit.length);
+  const seq=Array.from({length:len+1},(_,i)=>tok[unit[(i+off)%unit.length]]);
+  const ans=seq.pop();
+  const opts=[ans];
+  const pool=[...tok];
+  if(L.kind==='defi'||L.kind==='mix'){pool.push([ans[0],pick(CN.filter(c=>c!==ans[1]))],[pick(SH.filter(s=>s!==ans[0])),ans[1]])}
+  else if(L.kind==='couleur')pool.push([ans[0],pick(CN.filter(c=>!tok.some(t=>t[1]===c)))]);
+  else pool.push([pick(SH.filter(s=>!tok.some(t=>t[0]===s))),ans[1]]);
+  for(const p of shuffle(pool)){if(opts.length>=3)break;if(!opts.some(o=>same(o,p)))opts.push(p)}
+  while(opts.length<3){const p=[pick(SH),pick(CN)];if(!opts.some(o=>same(o,p)))opts.push(p)}
+  return {seq,ans,opts:shuffle(opts)};
+}
+
+const $=id=>document.getElementById(id);
+let lvl=0,qi=0,cur,tries=0,res=[],busy=false;
+const store={get(){try{return JSON.parse(localStorage.getItem('suites-stars'))||{}}catch(e){return {}}},set(v){try{localStorage.setItem('suites-stars',JSON.stringify(v))}catch(e){}}};
+const starHTML=n=>[0,1,2].map(i=>`<i class="${i<n?'on':''}">★</i>`).join('');
+function show(id){['menu','game','end'].forEach(v=>$(v).hidden=v!==id);scrollTo(0,0)}
+
+function menu(){
+  const st=store.get();
+  $('lvls').innerHTML=LEVELS.map((L,i)=>`<button class="lv" data-i="${i}"><span class="ex">${L.ex.map(e=>shape(e[0],e[1])).join('')}</span><span><b>${i+1}. ${L.t}</b><small>${L.s}</small></span><span class="stars" aria-label="${st[i]||0} étoiles sur 3">${starHTML(st[i]||0)}</span></button>`).join('');
+  show('menu');
+}
+$('lvls').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b)start(+b.dataset.i)});
+function start(i){lvl=i;qi=0;res=[];cur=null;$('lvn').textContent=LEVELS[i].t;show('game');next()}
+function layout(n){
+  const w=$('strip').clientWidth-20,g=6;const s=Math.min(56,Math.floor((w-g*(n-1))/n));
+  $('strip').style.setProperty('--s',s+'px');$('strip').style.setProperty('--g',g+'px');
+}
+function next(){
+  if(qi>=N)return finish();
+  let q;do{q=makeQ(LEVELS[lvl])}while(cur&&q.seq.map(x=>x.join()).join()===cur.seq.map(x=>x.join()).join());
+  cur=q;tries=0;busy=false;
+  layout(q.seq.length+1);
+  $('strip').innerHTML=q.seq.map(t=>`<div class="cell">${shape(t[0],t[1])}</div>`).join('')+'<div class="cell q" id="qc">?</div>';
+  $('choices').innerHTML=q.opts.map((o,i)=>`<button class="ch" data-i="${i}" aria-label="${NOMS[o[0]]} ${o[1]}">${shape(o[0],o[1])}</button>`).join('');
+  $('say').textContent='';
+  $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<res.length?(res[i]?'ok':'meh'):''} ${i===qi?'cur':''}"></i>`).join('');
+}
+$('choices').addEventListener('click',e=>{
+  const b=e.target.closest('.ch');if(!b||busy)return;
+  const o=cur.opts[+b.dataset.i];tries++;
+  if(same(o,cur.ans)){
+    busy=true;b.classList.add('right');
+    const qc=$('qc');qc.innerHTML=shape(o[0],o[1]);qc.classList.add('ok');
+    res.push(tries===1);qi++;SFX.ok();
+    $('say').textContent=tries===1?pick(['Bravo !','Super !','Exact !','Bien vu !']):'Oui, c’est ça !';
+    setTimeout(next,1400);
+  }else{
+    b.classList.add('wrong');SFX.no();
+    $('say').textContent=tries>=2?'Dis la suite tout haut, en montrant chaque gommette.':'Pas tout à fait, regarde encore.';
+  }
+});
+function finish(){
+  const good=res.filter(Boolean).length,stars=good>=7?3:good>=5?2:good>=3?1:0;
+  const st=store.get();if(stars>(st[lvl]||0)){st[lvl]=stars;store.set(st)}
+  $('eT').textContent=stars===3?'Bravo !':stars?'Bien joué !':'Tu as fini !';
+  $('eStars').innerHTML=starHTML(stars);
+  $('eS').textContent=`${good} bonnes réponses du premier coup sur ${N}.`;
+  $('eNext').hidden=lvl>=LEVELS.length-1;show('end');SFX.win();
+}
+$('eNext').onclick=()=>start(lvl+1);$('eAgain').onclick=()=>start(lvl);$('eMenu').onclick=menu;$('gBack').onclick=menu;
+
+function speak(){
+  if(!cur||!('speechSynthesis' in window))return;
+  const k=LEVELS[lvl].kind;
+  const words=cur.seq.map(t=>k==='couleur'?t[1]:k==='forme'?NOMS[t[0]]:NOMS[t[0]]+' '+t[1]).join(', ');
+  const u=new SpeechSynthesisUtterance(words+'. Qu’est-ce qui vient après ?');u.lang='fr-FR';u.rate=.85;
+  try{speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+$('gSpeak').onclick=speak;if(!('speechSynthesis' in window))$('gSpeak').hidden=true;
+
+let AC;
+function tone(f,d,when=0,vol=.06,type='sine',to){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+when;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const SFX={ok:()=>{tone(784,.2,0,.06,'triangle');tone(1047,.3,.12,.05)},no:()=>tone(260,.18,0,.05,'sine',200),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,i*.15,.05))};
+addEventListener('resize',()=>{if(cur&&!$('game').hidden)layout(cur.seq.length+1)});
+menu();
+}
+</script>
+</body>
+</html>

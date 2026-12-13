@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>L'écho des couleurs</title>
+<meta name="claude:search" content="Jeu de mémoire musicale en style arcade des années 90 pour enfants : quatre grosses touches de couleur jouent une suite de notes de plus en plus longue, il faut la répéter dans le bon ordre. Mode facile avec une seconde chance, mode normal plus rapide, record gardé sur le téléphone. Jeu de mémoire de type répète la séquence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE: borne d'arcade 90s, concentration joyeuse
+   IDEA: une console de borne avec quatre gros boutons lumineux
+   PICTURE: la roue des quatre couleurs, grande, au centre
+   COLOUR and TYPE: nuit bleu-noir, vert, rouge, jaune, bleu néon, Press Start 2P
+   LAYOUT: score en haut, roue, message, choix du mode */
+:root{color-scheme:dark;--bg:#0b0b1a;--panel:#171734;--yel:#ffd23f;--ink:#f5f5f5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.6 'Press Start 2P',monospace;overflow-x:clip;user-select:none;-webkit-user-select:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:20}
+.app{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 18px;display:flex;flex-direction:column;gap:14px;align-items:center}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+h1{margin:4px 0 0;font-size:clamp(16px,5vw,22px);color:var(--yel);text-shadow:3px 3px 0 #000;text-align:center;line-height:1.4}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<h1>L'ÉCHO DES COULEURS</h1>
+
+<style>
+.hud{display:flex;justify-content:space-around;width:100%;font-size:10px;text-align:center}
+.hud b{display:block;font-weight:400;color:var(--yel);font-size:9px}
+.snd{background:none;font-size:8px;opacity:.7;padding:4px}
+</style>
+<div class="hud">
+  <div><b>SUITE</b><span id="len">0</span></div>
+  <div><b>RECORD</b><span id="best">0</span></div>
+  <div><b>CHANCES</b><span id="lives">-</span></div>
+  <button class="snd" id="snd" aria-label="Couper le son">SON<br>OUI</button>
+</div>
+
+<style>
+.wheel{position:relative;width:min(92vw,52vh,420px);aspect-ratio:1;border-radius:50%;background:#000;padding:4%;box-shadow:0 0 0 6px #2c2c5a,0 0 40px rgba(255,210,63,.12);display:grid;grid-template:1fr 1fr/1fr 1fr;gap:4%}
+.pad{--c:#1f8a3a;--l:#7dff8f;background:var(--c);border:4px solid #000;box-shadow:inset 0 0 0 4px rgba(255,255,255,.12),inset -10px -10px 0 rgba(0,0,0,.25);transition:background .08s,box-shadow .08s,filter .08s;filter:brightness(.72)}
+.pad.lit{background:var(--l);filter:brightness(1.15);box-shadow:inset 0 0 0 4px rgba(255,255,255,.5),0 0 40px var(--l)}
+#p0{border-radius:100% 0 0 0;--c:#1f9a46;--l:#7dff8f}
+#p1{border-radius:0 100% 0 0;--c:#c81f2c;--l:#ff7a7a}
+#p2{border-radius:0 0 0 100%;--c:#d9a400;--l:#fff27a}
+#p3{border-radius:0 0 100% 0;--c:#1f5fc8;--l:#7ac4ff}
+.wheel.off .pad{pointer-events:none}
+.hub{position:absolute;inset:30%;border-radius:50%;background:#141428;border:6px solid #000;box-shadow:0 0 0 4px #2c2c5a;display:grid;place-items:center;text-align:center}
+.hub button{width:100%;height:100%;border-radius:50%;background:none;color:var(--yel);font-size:clamp(10px,3vw,13px);line-height:1.5}
+.hub .num{font-size:clamp(26px,9vw,40px);color:var(--ink)}
+.msg{min-height:40px;text-align:center;font-size:11px;color:var(--yel);display:grid;place-items:center}
+.wheel.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+</style>
+<div class="wheel off" id="wheel">
+  <button class="pad" id="p0" data-i="0" aria-label="Vert"></button>
+  <button class="pad" id="p1" data-i="1" aria-label="Rouge"></button>
+  <button class="pad" id="p2" data-i="2" aria-label="Jaune"></button>
+  <button class="pad" id="p3" data-i="3" aria-label="Bleu"></button>
+  <div class="hub"><button id="go"><span class="blink" style="animation:blink 1s steps(1) infinite">JOUER</span></button></div>
+</div>
+<div class="msg" id="msg">ÉCOUTE, REGARDE, PUIS RÉPÈTE !</div>
+
+<style>
+.modes{display:flex;gap:10px}
+.mode{padding:12px 14px;background:var(--panel);border:4px solid #000;box-shadow:3px 3px 0 #000;font-size:10px}
+.mode[aria-pressed=true]{background:var(--yel);color:#000}
+.mode:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.tip{font-size:8px;opacity:.6;text-align:center;line-height:1.8}
+.kh{display:block;text-align:center;padding:10px 16px;color:inherit;opacity:.75;text-decoration:none;font-size:11px}
+</style>
+<div class="modes">
+  <button class="mode" id="mE" aria-pressed="true">FACILE</button>
+  <button class="mode" id="mN" aria-pressed="false">NORMAL</button>
+</div>
+<div class="tip" id="tip">FACILE : PLUS LENT, ET UNE 2E CHANCE<br>SI TU TE TROMPES</div>
+<a class="kh" href="../index.html">&#8592; ACCUEIL</a>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NOTES=[523.25,659.25,783.99,1046.5];
+const NAMES=['VERT','ROUGE','JAUNE','BLEU'];
+let seq=[],pos=0,state='idle',easy=true,chances=0,sound=true,best=0,timers=[];
+try{best=+localStorage.getItem('echo-best')||0}catch(e){}
+$('best').textContent=best;
+
+let AC;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,d,type='square',vol=.06,when=0){
+  if(!sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);
+}
+const buzz=()=>{tone(110,.45,'sawtooth',.06);tone(116,.45,'sawtooth',.05)};
+const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.12,'square',.05,i*.11));
+
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function clearT(){timers.forEach(clearTimeout);timers=[]}
+function light(i,ms){
+  const p=$('p'+i);p.classList.add('lit');tone(NOTES[i],ms/1000,'square',.06);
+  later(()=>p.classList.remove('lit'),ms);
+}
+function speed(){const n=seq.length,base=easy?620:470;return Math.max(easy?380:260,base-n*(easy?18:20))}
+
+function hub(html){$('go').innerHTML=html}
+function say(t){$('msg').textContent=t}
+function hud(){$('len').textContent=seq.length;$('lives').textContent=easy?(chances?'♥':'-'):'-';$('best').textContent=best}
+
+function start(){
+  ac();clearT();seq=[];state='show';hud();
+  addStep();
+}
+function addStep(){
+  seq.push(Math.floor(Math.random()*4));chances=easy?1:0;hud();play();
+}
+function play(){
+  state='show';$('wheel').classList.add('off');pos=0;
+  hub(`<span class="num">${seq.length}</span>`);say('REGARDE BIEN…');
+  const on=speed(),gap=Math.round(on*.45);
+  seq.forEach((c,k)=>later(()=>light(c,on),600+k*(on+gap)));
+  later(()=>{state='input';$('wheel').classList.remove('off');say('À TOI ! ('+seq.length+')')},600+seq.length*(on+gap));
+}
+function press(i){
+  if(state!=='input')return;
+  light(i,260);
+  if(i===seq[pos]){
+    pos++;
+    if(pos===seq.length){
+      state='wait';$('wheel').classList.add('off');
+      if(seq.length>best){best=seq.length;try{localStorage.setItem('echo-best',best)}catch(e){}}
+      hud();
+      const cheer=seq.length%5===0;
+      say(cheer?'SUPER ! '+seq.length+' DE SUITE !':['BRAVO !','BIEN JOUÉ !','EXACT !','TROP FORT !'][seq.length%4]);
+      if(cheer)later(fanfare,250);
+      later(addStep,cheer?1500:900);
+    }
+  }else{
+    state='wait';$('wheel').classList.add('off');
+    later(buzz,120);$('wheel').classList.remove('shake');void $('wheel').offsetWidth;$('wheel').classList.add('shake');
+    if(chances>0){chances--;hud();say('OUPS ! ON RÉÉCOUTE…');later(play,1300)}
+    else{
+      const n=seq.length-1;
+      say('C\'ÉTAIT '+NAMES[seq[pos]]+'. SUITE RÉUSSIE : '+n);
+      later(()=>{state='idle';hub('<span>REJOUER</span>');$('wheel').classList.add('off')},900);
+    }
+  }
+}
+document.querySelectorAll('.pad').forEach(p=>p.addEventListener('pointerdown',e=>{e.preventDefault();press(+p.dataset.i)}));
+const KEYS={ArrowUp:0,KeyQ:0,ArrowRight:1,KeyW:1,ArrowLeft:2,KeyA:2,ArrowDown:3,KeyS:3};
+addEventListener('keydown',e=>{if(e.code in KEYS||e.key in KEYS){e.preventDefault();press(KEYS[e.code]??KEYS[e.key])}});
+$('go').onclick=()=>{if(state==='idle')start()};
+function setMode(e){if(state!=='idle')return;easy=e;$('mE').setAttribute('aria-pressed',e);$('mN').setAttribute('aria-pressed',!e);
+  $('tip').innerHTML=e?'FACILE : PLUS LENT, ET UNE 2E CHANCE<br>SI TU TE TROMPES':'NORMAL : PLUS RAPIDE,<br>PAS DE 2E CHANCE';}
+$('mE').onclick=()=>setMode(true);$('mN').onclick=()=>setMode(false);
+$('snd').onclick=()=>{sound=!sound;$('snd').innerHTML='SON<br>'+(sound?'OUI':'NON')};
+}
+</script>
+</body>
+</html>
